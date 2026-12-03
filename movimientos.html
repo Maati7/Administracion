@@ -25,7 +25,10 @@ button,select,input{font:inherit;color:inherit}
 .btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--gold);background:transparent;color:var(--gold);font-weight:600;cursor:pointer}
 .btn.sol{background:var(--gold);color:light-dark(#fff,#1a1406)}.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
-.foto{width:1100px!important;max-width:none!important;padding:28px!important}.foto [data-nocap]{display:none!important}
+.foto{width:1180px!important;max-width:none!important;padding:26px 28px 22px!important;background:var(--bg)}.foto [data-nocap]{display:none!important}
+.foto .cards{grid-template-columns:repeat(5,minmax(0,1fr))!important}.foto .main{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)!important}.foto .saldo{grid-column:auto!important}.foto .eq{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.capcab{display:none}.foto .capcab{display:block;border-bottom:3px solid var(--gold);padding-bottom:12px;margin-bottom:4px}
+.capcab b{display:block;font:700 34px/1.1 "Barlow Condensed",Barlow,sans-serif}.capcab span{color:var(--mut);font-size:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -49,7 +52,7 @@ button,select,input{font:inherit;color:inherit}
 <header class="top">
   <div><div class="mut" id="sub">Terminal de graneles · Unidades VI-VII</div>
   <h1 id="titulo">Movimientos del día</h1></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap" data-nocap><a class="btn" href="./" style="text-decoration:none;display:inline-flex;align-items:center">← Panel</a><button class="btn" id="bAj">Agregar ajuste</button><button class="btn" id="bBorrar" disabled>Borrar lo cargado</button><button class="btn" id="bWa" disabled>Copiar para WhatsApp</button><button class="btn sol" id="bCerrar" disabled>Cerrar el día</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap" data-nocap><a class="btn" href="./" style="text-decoration:none;display:inline-flex;align-items:center">← Panel</a><button class="btn" id="bAj">Agregar ajuste</button><button class="btn" id="bBorrar" disabled>Borrar lo cargado</button><button class="btn" id="bWa" disabled>Imagen para WhatsApp</button><button class="btn sol" id="bCerrar" disabled>Cerrar el día</button></div>
 </header>
 <label class="drop" id="drop" data-nocap>
   <input type="file" id="fin" multiple accept=".xls,.xlsx,.json" hidden>
@@ -59,14 +62,16 @@ button,select,input{font:inherit;color:inherit}
 <div id="msgs" data-nocap></div>
 
 <style>
-.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:22px 0}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin:22px 0}
 .k{background:var(--card);border-radius:14px;padding:14px 16px;border-top:4px solid var(--c)}
 .k span{font:600 13px Barlow;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
 .k .big{font-size:clamp(26px,3vw,34px);line-height:1.1;margin-top:4px}.k .big small{font-size:15px;color:var(--mut)}
 .k p{margin:2px 0 0;font-size:14px;color:var(--mut)}
 @media(max-width:820px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<h2 style="margin:22px 0 0;font-size:24px">Lo cargado del día <span class="mut" id="cargMsg" style="font:400 15px Barlow"></span></h2>
+<div id="captura">
+<div class="capcab" id="capcab"></div>
+<h2 style="margin:22px 0 0;font-size:24px">Lo cargado del día <span class="mut" id="cargMsg" style="font:400 15px Barlow" data-nocap></span></h2>
 <section class="cards" id="cards"></section>
 
 <style>
@@ -92,6 +97,7 @@ button,select,input{font:inherit;color:inherit}
   <div class="box"><h3>Espacio ocupado</h3><div id="esp"></div></div>
   <div class="box"><h3>Stock por producto</h3><div id="prods"></div></div>
 </section>
+</div>
 
 <style>
 .exps{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
@@ -262,7 +268,8 @@ function render(){
   $('cargMsg').textContent=d?'':'Todavía no se cargó nada';
   const k=(lb,c,v,sub)=>`<div class="k" style="--c:${c}"><span>${lb}</span><div class="big num">${fmt(v)} <small>kg</small></div><p>${sub}</p></div>`;
   $('cards').innerHTML=k('Descargado','var(--des)',r.des,`${r.cam} camiones${r.vag?' · '+r.vag+' vagones':''}`)+k('Embarcado','var(--emb)',r.emb,r.emb?`${r.nEmb} parcela${r.nEmb===1?'':'s'}`:'Sin embarques')
-    +k('Recargas','var(--rec)',r.rec,r.rec?`${r.camR} camiones`:'Sin recargas')+k('Rebajas en calada','var(--reb)',r.reb,'a cuenta de SPSA');
+    +k('Recargas','var(--rec)',r.rec,r.rec?`${r.camR} camiones`:'Sin recargas')+k('Rebajas en calada','var(--reb)',r.reb,'a cuenta de SPSA')
+    +`<div class="k" style="--c:var(--gold)"><span>Ajustes</span><div class="big num">${r.ajMas-r.ajMenos>0?'+':r.ajMas-r.ajMenos<0?'−':''}${fmt(Math.abs(r.ajMas-r.ajMenos))} <small>kg</small></div><p>${r.ajMas||r.ajMenos?`<span class="num">${[r.ajMas?'+'+fmt(r.ajMas):'',r.ajMenos?'−'+fmt(r.ajMenos):''].filter(Boolean).join(' / ')}</span>`:'Sin ajustes'}</p></div>`;
   const cuadra=Math.abs(r.suma-r.hoy)<1;
   $('saldo').innerHTML=`<div class="lbl">Saldo hoy</div><div class="big num">${BASE?fmt(r.hoy):'–'} <small>kg</small></div>
     <div class="eq"><div><b class="num">${BASE?fmt(r.ant):'–'}</b><div>Saldo anterior${BASE?' · al '+fCorta(d&&d.cerrado&&d.baseAnt?d.baseAnt.fecha:BASE.fecha):''}</div></div>
@@ -380,17 +387,17 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lm').textConte
 
 /* ---------- compartir por WhatsApp: imagen del pantallazo ---------- */
 async function imagen(){const bg=getComputedStyle(document.body).backgroundColor;
-  const el=$('cap');el.classList.add('foto');
+  const el=$('captura'),f=DIA.fecha;$('capcab').innerHTML=`<b>Existencias · Informe del ${esc(fCorta(addDay(f,1)))}</b><span>Operaciones del ${esc(fLarga(f).toLowerCase())} · Unidades VI y VII</span>`;el.classList.add('foto');
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   try{return await htmlToImage.toBlob(el,{backgroundColor:bg,pixelRatio:2,width:el.offsetWidth,height:el.offsetHeight,style:{margin:'0'},filter:n=>!(n.hasAttribute&&n.hasAttribute('data-nocap'))})}finally{el.classList.remove('foto')}}
 function textoResumen(){const r=calcular();return `Existencias · operaciones del ${fCorta(DIA.fecha)}\nSaldo: ${fmt(r.hoy)} kg\nDescargado: ${fmt(r.des)} kg (${r.cam} camiones)\nEmbarcado: ${fmt(r.emb)} kg · Recargas: ${fmt(r.rec)} kg`}
 $('bWa').onclick=async()=>{const b=$('bWa'),t0=b.textContent;b.disabled=true;b.textContent='Armando la imagen…';
-  try{const blob=imagen(),nom=`Movimientos ${DIA.fecha.split('-').reverse().join('-')}.png`;
+  try{const blob=imagen(),nom=`Existencias ${DIA.fecha.split('-').reverse().join('-')}.png`;
     // se copia al portapapeles en el mismo clic (Chrome acepta la promesa de la imagen)
     let copiada=false;try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copiada=true}catch(e){}
-    if(copiada){$('msgs').innerHTML=`<p class="msg">Imagen copiada. Abrí el chat en <a href="https://web.whatsapp.com/" target="_blank" rel="noopener" style="color:inherit;font-weight:700">WhatsApp Web</a> y pegala con Ctrl+V.</p>`}
+    if(copiada){$('msgs').innerHTML=`<p class="msg">Imagen copiada: pegala en <a href="https://web.whatsapp.com/" target="_blank" rel="noopener" style="color:inherit;font-weight:700">WhatsApp Web</a> con Ctrl+V.</p>`}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(await blob);a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-      mostrarAvisos([`Este navegador no dejó copiar la imagen: se descargó como ${nom}. En WhatsApp Web adjuntala con el clip.`])}}
+      mostrarAvisos([`No se pudo copiar la imagen: se descargó como ${nom}. Adjuntala en WhatsApp con el clip.`])}}
   catch(e){mostrarAvisos(['No se pudo armar la imagen ('+(e.message||e)+').'])}
   finally{b.textContent=t0;b.disabled=!DIA}};
 }
