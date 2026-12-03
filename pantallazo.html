@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantallazo de existencias</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tablero de turno, directo, en kilos como la planilla
+   IDEA: el parte diario de la terminal: tirás los listados y sale el resumen del día
+   PICTURE: el saldo grande con su cuenta (anterior + ingresos − salidas) y el anillo de espacio
+   COLOUR and TYPE: grafito oscuro de la app Existencias, dorado trigo de acento; Barlow Condensed + Barlow
+   LAYOUT: zona para soltar archivos arriba, tarjetas del día, saldo + espacio + productos, exportadores */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f0,#16191c);--card:light-dark(#fff,#21262a);--card2:light-dark(#f4f6f5,#2a3035);--ink:light-dark(#14191c,#eef2f1);--mut:light-dark(#5d6a70,#9aa7ad);--line:light-dark(#d5dcda,#353c42);--gold:light-dark(#a8741a,#e8b04b);--ok:light-dark(#257a47,#6fd39a);--neg:light-dark(#b3372b,#f07d6e);--des:#3fa46a;--emb:#e08a2c;--rec:#8a6fd1;--reb:#d9a93a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;letter-spacing:.2px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 48px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mut{color:var(--mut)}.neg{color:var(--neg)}.ok{color:var(--ok)}
+button,select,input{font:inherit;color:inherit}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--gold);background:transparent;color:var(--gold);font-weight:600;cursor:pointer}
+.btn.sol{background:var(--gold);color:light-dark(#fff,#1a1406)}.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.foto{width:1100px!important;max-width:none!important;padding:28px!important}.foto [data-nocap]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="cap">
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.top h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
+.pill{display:inline-block;font:600 13px Barlow;padding:3px 10px;border-radius:99px;background:var(--card2);color:var(--mut);vertical-align:middle}
+.pill.ab{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.pill.ce{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;background:var(--card);transition:border-color .15s,background .15s}
+.drop.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,var(--card))}
+.drop b{font-size:17px}.files{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.fchip{font-size:14px;padding:6px 12px;border-radius:10px;background:var(--card2)}
+.fchip.ok::before{content:"✓ ";color:var(--ok);font-weight:700}.fchip.no::before{content:"• ";color:var(--mut)}
+.msg{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--gold) 14%,var(--card));font-size:15px}
+.msg.err{background:color-mix(in srgb,var(--neg) 16%,var(--card))}
+</style>
+<header class="top">
+  <div><div class="mut" id="sub">Terminal de graneles · Unidades VI-VII</div>
+  <h1 id="titulo">Pantallazo de existencias</h1></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap" data-nocap><a class="btn" href="./" style="text-decoration:none;display:inline-flex;align-items:center">← Panel</a><button class="btn" id="bAj">Agregar ajuste</button><button class="btn" id="bWa" disabled>Compartir por WhatsApp</button><button class="btn sol" id="bCerrar" disabled>Cerrar el día</button></div>
+</header>
+<label class="drop" id="drop" data-nocap>
+  <input type="file" id="fin" multiple accept=".xls,.xlsx,.json" hidden>
+  <div><b>Soltá acá los listados del sistema</b><div class="mut" style="font-size:14px">Listado de camiones (.XLS) y kilos balanza. O tocá para elegirlos.</div></div>
+  <div class="files" id="chips"></div>
+</label>
+<div id="msgs" data-nocap></div>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:22px 0}
+.k{background:var(--card);border-radius:14px;padding:14px 16px;border-top:4px solid var(--c)}
+.k span{font:600 13px Barlow;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.k .big{font-size:clamp(26px,3vw,34px);line-height:1.1;margin-top:4px}.k .big small{font-size:15px;color:var(--mut)}
+.k p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+@media(max-width:820px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<h2 style="margin:22px 0 0;font-size:24px">Lo cargado del día <span class="mut" id="cargMsg" style="font:400 15px Barlow"></span></h2>
+<section class="cards" id="cards"></section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:14px}
+.box{background:var(--card);border-radius:16px;padding:18px 20px}
+.box h3{margin:0 0 10px;font-size:22px}
+.saldo .lbl{font:600 13px Barlow;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.saldo .big{font-size:clamp(44px,7vw,80px);line-height:1;margin:8px 0 16px}.saldo .big small{font-size:20px;color:var(--mut)}
+.eq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.eq b{font:700 24px "Barlow Condensed"}.eq div div{font-size:13px;color:var(--mut)}
+.chk{display:inline-block;margin-top:14px;padding:6px 12px;border-radius:99px;font-size:14px;font-weight:600}
+.chk.ok{background:color-mix(in srgb,var(--ok) 16%,transparent)}.chk.no{background:color-mix(in srgb,var(--neg) 16%,transparent);color:var(--neg)}
+.donut{display:flex;gap:14px;align-items:center}.donut svg{width:110px;height:110px;flex:none}
+.donut .big{font-size:40px;line-height:1;color:var(--gold)}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 6em;gap:10px;align-items:center;margin:9px 0;font-size:15px}
+.bar i{display:block;height:9px;border-radius:9px;background:var(--card2);overflow:hidden}.bar i b{display:block;height:100%;border-radius:9px}
+.bar .num{text-align:right;font-weight:700}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.saldo{grid-column:1/-1}}
+@media(max-width:600px){.main{grid-template-columns:minmax(0,1fr)}.eq{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="main">
+  <div class="box saldo" id="saldo"></div>
+  <div class="box"><h3>Espacio ocupado</h3><div id="esp"></div></div>
+  <div class="box"><h3>Stock por producto</h3><div id="prods"></div></div>
+</section>
+
+<style>
+.exps{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.ex{background:var(--card);border-radius:16px;padding:16px 18px}
+.ex header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ex h3{margin:0;font-size:20px}.ex header .big{font-size:24px;color:var(--gold)}
+.strip{display:flex;height:8px;border-radius:8px;overflow:hidden;margin:10px 0;background:var(--card2)}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:15px;padding:2px 0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px}
+.dl{font-size:12.5px;color:var(--mut);margin-left:4px}
+</style>
+<h2 style="margin:28px 0 12px;font-size:24px">Exportadores</h2>
+<section class="exps" id="exps"></section>
+
+<style>
+.det{margin-top:28px}.det summary{cursor:pointer;font:700 20px "Barlow Condensed";padding:6px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right}.scroll{overflow-x:auto}
+.base{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--card);border-radius:14px;padding:14px 18px;margin-top:22px;font-size:15px}
+dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);padding:22px;max-width:min(440px,92vw);width:100%}
+dialog::backdrop{background:#0008}dialog h3{margin:0 0 12px;font-size:24px}
+.fl{display:grid;gap:4px;margin:10px 0;font-size:14px;color:var(--mut)}
+.fl select,.fl input{min-height:44px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);font-weight:700}
+</style>
+<section id="ajs"></section>
+<div data-nocap>
+<details class="det" id="detCtl"><summary>Control contra balanza y detalle del listado</summary><div id="ctl"></div></details>
+<div class="base" id="base"></div>
+<p class="mut" style="font-size:13.5px;margin-top:14px">Cómo se calcula: cada descarga suma los kilos netos (ksnetos) al exportador y la rebaja en calada (merser) a SPSA; embarques y recargas restan. Las descargas de Pto. Arroyo Seco van a U.A.A., como en la app Existencias. El espacio es en equivalente trigo sobre 215.000 t.</p>
+
+</div>
+<dialog id="dlg"></dialog>
+</div>
+<div id="login" class="login"><form id="lf"><h3 class="cond" style="font-size:28px;margin:0 0 4px">Existencias</h3><p class="mut" style="margin:0 0 8px">Entrá con el mismo usuario del panel de Administración.</p>
+<label class="fl">Usuario<input id="lu" autocomplete="username" required></label><label class="fl">Contraseña<input id="lp" type="password" autocomplete="current-password" required></label>
+<p id="lm" class="neg" style="min-height:1.4em;margin:4px 0"></p><button class="btn sol" id="lb" style="width:100%">Ingresar</button></form></div>
+<style>.login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:16px;z-index:9}.login.oculto{display:none}.login form{background:var(--card);border-radius:16px;padding:24px;width:min(380px,100%)}</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.13.2/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.13.2/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.13.2/firebase-firestore-compat.min.js"></script>
+<script>
+{
+const BASE_PH=80.5, CAP=215000000;
+const PROD={TRIGO:{n:'Trigo',ph:78,b:'TRIGO'},TRIGO_IP:{n:'Trigo I.P.',ph:78,b:'TRIGO'},SORGO:{n:'Sorgo',ph:72,b:'SORGO'},SORGO_IP:{n:'Sorgo I.P.',ph:72,b:'SORGO'},
+  MAIZ:{n:'Maíz',ph:76,b:'MAIZ'},SOJA:{n:'Soja',ph:72.9,b:'SOJA'},CEBADA_F:{n:'Cebada forrajera',ph:72,b:'CEBADA'},CEBADA_C:{n:'Cebada cervecera',ph:72,b:'CEBADA'},GIRASOL:{n:'Girasol',ph:42,b:'GIRASOL'}};
+const BASES={TRIGO:['Trigo','#c49a5a'],SORGO:['Sorgo','#c0583a'],MAIZ:['Maíz','#d4a11e'],SOJA:['Soja','#7f9a35'],CEBADA:['Cebada','#5f8c96'],GIRASOL:['Girasol','#8b8b8b']};
+const CTAS={GROBOCOPATEL:'GROBOCOPATEL',CARGILL:'CARGILL',CANUELAS:'Molinos Cañuelas',MOLINOS:'MOLINOS AGRO',GEAR:'GEAR',VICENTIN:'Vicentin',VITERRA:'VITERRA',AMAUTA:'AMAUTA',
+  ALEA:'ALEA Y CIA',FYO:'FYO FOODS',ONKEL:'CAFÉ ONKEL',LDC:'L.D.C.',AGD:'A.G.D.',UAA:'U.A.A.',AMAGGI:'AMAGGI',ACA:'A.C.A.',BUNGE:'BUNGE',COFCO:'COFCO',AFA:'A.F.A.',
+  PAS:'P.A.S.',ADM:'ADM AGRO SRL',SPSA:'SPSA',SEPORS:'SEPOR Serv.',SEPORA:'SEPOR Alpuer',ALEACM:'ALEA Ceb. Montoya',GROBOCF:'GROBO Ceb. Forr.',SYNGENTA:'SYNGENTA'};
+const REGLAS=[[/ARROYO SECO/,'UAA'],[/\bA D M\b|\bADM\b/,'ADM'],[/AVELLANEDA|\bU A A\b/,'UAA'],[/ALEA/,'ALEA'],[/AMAGGI/,'AMAGGI'],[/COFCO/,'COFCO'],[/BUNGE/,'BUNGE'],[/GEAR/,'GEAR'],
+  [/DREYFUS|\bL D C\b|\bLDC\b/,'LDC'],[/DEHEZA|\bA G D\b|\bAGD\b/,'AGD'],[/ASOC.*COOP|\bA C A\b|\bACA\b/,'ACA'],[/FEDERADOS|\bA F A\b|\bAFA\b/,'AFA'],[/CARGILL/,'CARGILL'],
+  [/GROBOCOPATEL/,'GROBOCOPATEL'],[/VITERRA/,'VITERRA'],[/MOLINOS AGRO/,'MOLINOS'],[/CA.UELAS/,'CANUELAS'],[/\bFYO\b/,'FYO'],[/SYNGENTA/,'SYNGENTA'],[/VICENTIN/,'VICENTIN'],
+  [/AMAUTA/,'AMAUTA'],[/ONKEL/,'ONKEL'],[/SERVICIOS PORTUARIOS|\bS P S A\b|\bSPSA\b/,'SPSA']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('es-AR');
+const tn=n=>(n/1000).toLocaleString('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9Ñ ]/g,' ').replace(/\s+/g,' ').trim();
+const addDay=(d,k)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+k);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const fLarga=d=>{const s=new Date(d+'T12:00:00').toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});return s.charAt(0).toUpperCase()+s.slice(1)};
+const fCorta=d=>d?new Date(d+'T12:00:00').toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'}):'';
+const MES={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12,ENE:1,ABR:4,AGO:8,DIC:12};
+function fecha(v){if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
+  if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
+  const s=String(v||'').trim();let m=s.match(/^(\d{1,2})[-\/ ]([A-Za-z]{3})[-\/ ](\d{2,4})/);
+  if(m){const y=+m[3]<100?2000+ +m[3]:+m[3];return y+'-'+String(MES[m[2].toUpperCase()]||1).padStart(2,'0')+'-'+m[1].padStart(2,'0')}
+  m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(m){const y=+m[3]<100?2000+ +m[3]:+m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}
+  m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:''}
+function prodDe(s){s=norm(s);if(s.includes('GIRASOL'))return 'GIRASOL';if(s.includes('SOJA'))return 'SOJA';if(s.includes('MAIZ'))return 'MAIZ';if(s.includes('SORGO'))return 'SORGO';
+  if(s.includes('TRIGO'))return 'TRIGO';if(s.includes('CEBADA'))return s.includes('CERV')?'CEBADA_C':'CEBADA_F';return ''}
+const n0=v=>+String(v??'').replace(',','.')||0;
+
+/* ---------- estado ---------- */
+let DB=null, BASE=null, DIA=null, MAPA={}, PEND={rows:null,bal:null,archivo:'',balArch:''}, USUARIO='';
+// BASE = {fecha:'AAAA-MM-DD' último día incluido, saldo:{cta:{prod:kg}}, origen, usuario, ts}
+// DIA  = {fecha, agg:{'D|cta|prod':{kg,n,cam,vag,neto}}, merma:{prod:kg}, bal:{prod:{des,rec,emb}}, ajustes:[], archivo, cerrado, baseAnt}
+const vacioDia=f=>({fecha:f,agg:{},merma:{},bal:null,ajustes:[],archivo:'',balArch:''});
+
+function cuentaDe(nom){const k=norm(nom);if(MAPA[k])return MAPA[k];for(const [re,c] of REGLAS)if(re.test(k))return c;return ''}
+
+/* ---------- lectura de archivos ---------- */
+function filas(ab){const wb=XLSX.read(ab,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(ws,{defval:'',raw:true}).map(r=>{const o={};for(const k in r)o[k.trim().toLowerCase()]=r[k];return o})}
+async function leer(files){
+  const avisos=[];
+  for(const f of files){
+    try{
+      if(/\.json$/i.test(f.name)){avisos.push(...importarRespaldo(JSON.parse(await f.text()),f.name));continue}
+      const rs=filas(await f.arrayBuffer());if(!rs.length){avisos.push(`${f.name}: está vacío.`);continue}
+      const h=Object.keys(rs[0]);
+      if(h.includes('movimto')&&h.includes('ksnetos')){PEND.rows=rs;PEND.archivo=f.name}
+      else if(h.includes('des')&&h.includes('emb')){PEND.bal=rs;PEND.balArch=f.name}
+      else avisos.push(`${f.name}: no lo reconozco. Espero el listado de camiones (con la columna movimto) o el de kilos balanza (des, rec, emb).`);
+    }catch(e){avisos.push(`${f.name}: no se pudo leer (${esc(e.message||e)}).`)}
+  }
+  if(PEND.rows||PEND.bal)procesar(avisos);else mostrarAvisos(avisos);
+}
+function procesar(avisos){
+  let d=null;
+  if(PEND.rows){
+    const cuenta={};PEND.rows.forEach(r=>{const f=fecha(r.fechatara);if(f)cuenta[f]=(cuenta[f]||0)+1});
+    const fs=Object.keys(cuenta).sort((a,b)=>cuenta[b]-cuenta[a]);const f=fs[0];
+    if(!f){mostrarAvisos([`${PEND.archivo}: no encuentro la fecha (fechatara).`]);return}
+    if(fs.length>1)avisos.push(`El listado trae camiones de ${fs.length} días (${fs.map(fCorta).join(', ')}). Tomo solo los del ${fCorta(f)}.`);
+    d=vacioDia(f);d.archivo=PEND.archivo;const sinMapa=new Set();
+    PEND.rows.forEach(r=>{if(fecha(r.fechatara)!==f)return;const t=String(r.movimto).trim().toUpperCase();if(!['D','C','R'].includes(t))return;
+      const p=prodDe(r.nompro),c=cuentaDe(r.nomdesti);if(!p)return;if(!c){sinMapa.add(String(r.nomdesti).trim());return}
+      const k=t+'|'+c+'|'+p,a=d.agg[k]=d.agg[k]||{kg:0,n:0,cam:0,vag:0,neto:0},v=String(r.vehiculo).trim().toUpperCase();
+      a.kg+=n0(r.ksnetos);a.neto+=n0(r.netopto);a.n++;if(v==='V')a.vag++;else if(v==='C')a.cam++;
+      if(t==='D'&&n0(r.merser))d.merma[p]=(d.merma[p]||0)+n0(r.merser)});
+    if(sinMapa.size){pedirMapa([...sinMapa]);return}
+    if(DIA&&DIA.fecha===f){d.ajustes=DIA.ajustes||[];if(!PEND.bal&&DIA.bal){d.bal=DIA.bal;d.balArch=DIA.balArch}}
+  }else if(DIA){d={...DIA}}else{mostrarAvisos(['Tiraste solo el de kilos balanza. Falta el listado de camiones para armar el día.']);return}
+  if(PEND.bal){const b={};let fb='';PEND.bal.forEach(r=>{const p=prodDe(r.nompro);if(!p)return;fb=fb||fecha(r.fecha);
+      const x=b[p]=b[p]||{des:0,rec:0,emb:0};x.des+=n0(r.des);x.rec+=n0(r.rec);x.emb+=n0(r.emb)});
+    if(fb&&fb!==d.fecha)avisos.push(`Ojo: el de balanza es del ${fCorta(fb)} y el listado del ${fCorta(d.fecha)}.`);
+    d.bal=b;d.balArch=PEND.balArch}
+  if(BASE&&d.fecha<=BASE.fecha)avisos.push(`El ${fCorta(d.fecha)} ya está dentro del saldo (cerrado hasta el ${fCorta(BASE.fecha)}). Para verlo, cargá un saldo anterior a ese día.`);
+  PEND={rows:null,bal:null,archivo:'',balArch:''};
+  guardarDia(d);mostrarAvisos(avisos);
+}
+
+/* ---------- saldo base desde un respaldo de la app Existencias ---------- */
+function efectos(m){switch(m.tipo){case 'descarga':return [[m.cuenta,m.producto,m.kg]];case 'embarque':case 'recarga':return [[m.cuenta,m.producto,-m.kg]];
+  case 'ajuste':return [[m.cuenta,m.producto,m.signo*m.kg]];case 'pd':return [[m.de,m.producto,-m.kg],[m.a,m.producto,m.kg]];
+  case 'merma':return [['SPSA',m.producto,m.kg]];case 'difemb':return [['SPSA',m.producto,m.signo*m.kg]];default:return []}}
+function importarRespaldo(js,nom){
+  const cfg=js.config||js, movs=js.movimientos||js.movs||[];
+  if(!cfg.saldoInicial)return [`${nom}: no es un respaldo de la app Existencias.`];
+  const cierres=(cfg.cierres||[]).map(c=>c.fecha).sort();let hasta=cierres[cierres.length-1]||movs.map(m=>m.fecha).sort().pop();
+  if(DIA&&!DIA.cerrado&&DIA.fecha<=hasta)hasta=addDay(DIA.fecha,-1);
+  const s={};for(const c in cfg.saldoInicial)for(const p in cfg.saldoInicial[c]){(s[c]=s[c]||{})[p]=cfg.saldoInicial[c][p]}
+  movs.filter(m=>!m.anulado&&m.fecha<=hasta).forEach(m=>efectos(m).forEach(([c,p,k])=>{if(!c||!p)return;(s[c]=s[c]||{})[p]=((s[c]||{})[p]||0)+k}));
+  const cierre=(cfg.cierres||[]).find(c=>c.fecha===hasta), tot=sum(s);
+  guardarBase({fecha:hasta,saldo:s,origen:'Respaldo de Existencias ('+nom+')',usuario:USUARIO,ts:Date.now()});
+  return [`Saldo cargado hasta el ${fCorta(hasta)}: ${fmt(tot)} kg.`+(cierre&&Math.abs(cierre.saldo-tot)>1?` En Existencias ese cierre figura con ${fmt(cierre.saldo)} kg.`:cierre?' Coincide con el cierre de Existencias.':'')];
+}
+const sum=s=>{let t=0;for(const c in s)for(const p in s[c])t+=s[c][p];return t};
+
+/* ---------- cálculo del día ---------- */
+function calcular(){
+  const d=DIA||vacioDia(''), S={};const base=(BASE&&(!DIA||DIA.fecha>BASE.fecha||DIA.cerrado))?(DIA&&DIA.cerrado&&DIA.baseAnt?DIA.baseAnt.saldo:BASE.saldo):{};
+  for(const c in base)for(const p in base[c])(S[c]=S[c]||{})[p]=base[c][p];
+  const add=(c,p,k)=>{(S[c]=S[c]||{})[p]=((S[c]||{})[p]||0)+k};
+  const r={des:0,cam:0,vag:0,emb:0,nEmb:0,rec:0,camR:0,reb:0,ajMas:0,ajMenos:0};
+  for(const k in d.agg){const [t,c,p]=k.split('|'),a=d.agg[k];
+    if(t==='D'){add(c,p,a.kg);r.des+=a.kg;r.cam+=a.cam;r.vag+=a.vag}
+    if(t==='C'){add(c,p,-a.kg);r.emb+=a.kg;r.nEmb++}
+    if(t==='R'){add(c,p,-a.kg);r.rec+=a.kg;r.camR+=a.cam}}
+  for(const p in d.merma){add('SPSA',p,d.merma[p]);r.reb+=d.merma[p]}
+  (d.ajustes||[]).forEach(a=>{add(a.c,a.p,a.kg);a.kg>0?r.ajMas+=a.kg:r.ajMenos-=a.kg});
+  r.ant=sum(base);r.IN=r.des+r.reb+r.ajMas;r.OUT=r.emb+r.rec+r.ajMenos;r.hoy=r.ant+r.IN-r.OUT;r.S=S;r.suma=sum(S);
+  return r}
+
+/* ---------- pantalla ---------- */
+function render(){
+  const r=calcular(), d=DIA;
+  $('titulo').innerHTML=d?`Informe del ${esc(fCorta(addDay(d.fecha,1)))} <span class="pill ${d.cerrado?'ce':'ab'}">${d.cerrado?'Cerrado':'Abierto'}</span>`:'Pantallazo de existencias';
+  $('sub').textContent=d?`Operaciones del ${fLarga(d.fecha).toLowerCase()}`:'Terminal de graneles · Unidades VI-VII';
+  $('chips').innerHTML=[[d&&d.archivo,'Listado de camiones'],[d&&d.balArch,'Kilos balanza'],[BASE&&('Saldo al '+fCorta(BASE.fecha)),'Saldo anterior']]
+    .map(([v,l])=>`<span class="fchip ${v?'ok':'no'}">${esc(v?l+': '+v:l)}</span>`).join('');
+  $('bWa').disabled=!d||!BASE;$('bCerrar').disabled=!d||d.cerrado||!BASE||d.fecha<=BASE.fecha;$('bCerrar').textContent=d&&d.cerrado?'Día cerrado':'Cerrar el día';
+  $('cargMsg').textContent=d?'':'Todavía no se cargó nada';
+  const k=(lb,c,v,sub)=>`<div class="k" style="--c:${c}"><span>${lb}</span><div class="big num">${fmt(v)} <small>kg</small></div><p>${sub}</p></div>`;
+  $('cards').innerHTML=k('Descargado','var(--des)',r.des,`${r.cam} camiones${r.vag?' · '+r.vag+' vagones':''}`)+k('Embarcado','var(--emb)',r.emb,r.emb?`${r.nEmb} parcela${r.nEmb===1?'':'s'}`:'Sin embarques')
+    +k('Recargas','var(--rec)',r.rec,r.rec?`${r.camR} camiones`:'Sin recargas')+k('Rebajas en calada','var(--reb)',r.reb,'a cuenta de SPSA');
+  const cuadra=Math.abs(r.suma-r.hoy)<1;
+  $('saldo').innerHTML=`<div class="lbl">Saldo hoy</div><div class="big num">${BASE?fmt(r.hoy):'–'} <small>kg</small></div>
+    <div class="eq"><div><b class="num">${BASE?fmt(r.ant):'–'}</b><div>Saldo anterior${BASE?' · al '+fCorta(d&&d.cerrado&&d.baseAnt?d.baseAnt.fecha:BASE.fecha):''}</div></div>
+    <div><b class="num ok">+ ${fmt(r.IN)}</b><div>Descargas, rebajas${r.ajMas?' y ajustes':''}</div></div>
+    <div><b class="num neg">− ${fmt(r.OUT)}</b><div>Embarques, recargas${r.ajMenos?' y ajustes':''}</div></div></div>
+    ${BASE?`<span class="chk ${cuadra?'ok':'no'}">${cuadra?'✓ Cuadra con la suma por exportador':'✗ No cuadra con la suma por exportador: '+fmt(r.suma-r.hoy)+' kg'}</span>`:'<p class="mut" style="margin:12px 0 0">Para ver el saldo, cargá el saldo anterior (abajo de todo).</p>'}
+    ${balChip(d)}`;
+  const tp={};for(const c in r.S)for(const p in r.S[c]){tp[p]=(tp[p]||0)+r.S[c][p]}
+  let eq=0;for(const p in tp)eq+=tp[p]*BASE_PH/(PROD[p]?PROD[p].ph:BASE_PH);
+  const pc=Math.max(0,eq/CAP*100),R=44,L=2*Math.PI*R;
+  $('esp').innerHTML=BASE?`<div class="donut"><svg viewBox="0 0 110 110" role="img" aria-label="${pc.toFixed(1)} % ocupado"><circle cx="55" cy="55" r="${R}" fill="none" stroke="var(--card2)" stroke-width="13"/>
+    <circle cx="55" cy="55" r="${R}" fill="none" stroke="var(--gold)" stroke-width="13" stroke-linecap="round" stroke-dasharray="${(Math.min(pc,100)/100*L).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 55 55)"/></svg>
+    <div><div class="big num">${pc.toLocaleString('es-AR',{maximumFractionDigits:1})} %</div><div class="mut" style="font-size:14px">${fmt(eq/1000)} t de ${fmt(CAP/1000)} t<br>quedan ${fmt((CAP-eq)/1000)} t</div></div></div>`:'<p class="mut">Sin saldo cargado.</p>';
+  const pb={};for(const p in tp){const b=PROD[p]?PROD[p].b:p;pb[b]=(pb[b]||0)+tp[p]}
+  const lista=Object.keys(BASES).filter(b=>Math.abs(pb[b]||0)>=500).sort((a,b)=>pb[b]-pb[a]),mx=Math.max(1,...lista.map(b=>pb[b]));
+  $('prods').innerHTML=lista.length?lista.map(b=>`<div class="bar"><span>${BASES[b][0]}</span><i><b style="width:${Math.max(1,pb[b]/mx*100)}%;background:${BASES[b][1]}"></b></i><span class="num">${fmt(pb[b]/1000)} t</span></div>`).join(''):'<p class="mut">Sin stock para mostrar.</p>';
+  const cs=Object.keys(r.S).map(c=>({c,t:Object.values(r.S[c]).reduce((a,x)=>a+x,0),ps:Object.entries(r.S[c]).filter(([,v])=>Math.abs(v)>=1)})).filter(x=>x.ps.length).sort((a,b)=>b.t-a.t);
+  $('exps').innerHTML=cs.length?cs.map(x=>{const pos=x.ps.reduce((a,[,v])=>a+Math.max(0,v),0)||1;
+    return `<article class="ex"><header><h3>${esc(CTAS[x.c]||x.c)}</h3><span class="big num">${tn(x.t)} t</span></header>
+    <div class="strip">${x.ps.filter(([,v])=>v>0).map(([p,v])=>`<i style="width:${v/pos*100}%;background:${col(p)}"></i>`).join('')}</div>
+    ${x.ps.map(([p,v])=>`<div class="row"><span><span class="dot" style="background:${col(p)}"></span>${esc(PROD[p]?PROD[p].n:p)}${movDe(d,x.c,p)}</span><b class="num ${v<0?'neg':''}">${fmt(v)}</b></div>`).join('')}</article>`}).join('')
+    :'<p class="mut">Cuando cargues el saldo anterior y los listados aparecen acá.</p>';
+  $('ajs').innerHTML=d&&(d.ajustes||[]).length?`<div class="box" style="margin-top:22px"><h3>Ajustes del día</h3>${d.ajustes.map((a,i)=>`<div class="row"><span>${esc(CTAS[a.c]||a.c)}, ${esc((PROD[a.p]||{}).n||a.p).toLowerCase()}${a.nota?' · <span class="mut">'+esc(a.nota)+'</span>':''}</span><span><b class="num ${a.kg<0?'neg':'ok'}">${a.kg>0?'+':'−'}${fmt(Math.abs(a.kg))}</b>${d.cerrado?'':` <button class="btn" style="min-height:34px;padding:2px 10px;margin-left:8px" data-qaj="${i}">Quitar</button>`}</span></div>`).join('')}</div>`:'';
+  $('ctl').innerHTML=control(d);
+  $('base').innerHTML=`<span><b>Saldo anterior:</b> ${BASE?`${fmt(sum(BASE.saldo))} kg al ${esc(fCorta(BASE.fecha))} <span class="mut">· ${esc(BASE.origen||'')}${BASE.usuario?' · '+esc(BASE.usuario):''}</span>`:'<span class="neg">todavía no hay</span>'}</span>
+    <span class="mut" style="flex:1 1 300px">Se arrastra solo: al cerrar cada día queda como saldo del siguiente. Para cargarlo o corregirlo, soltá arriba el respaldo de la app Existencias (Equipo → Respaldos → Descargar).</span>`;
+}
+const col=p=>(BASES[(PROD[p]||{}).b]||['','#888'])[1];
+function movDe(d,c,p){if(!d)return '';let s=0;['D','C','R'].forEach(t=>{const a=d.agg[t+'|'+c+'|'+p];if(a)s+=t==='D'?a.kg:-a.kg});if(c==='SPSA'&&d.merma[p])s+=d.merma[p];
+  (d.ajustes||[]).forEach(a=>{if(a.c===c&&a.p===p)s+=a.kg});return s?`<span class="dl num">${s>0?'+':'−'}${fmt(Math.abs(s))}</span>`:''}
+function balChip(d){if(!d||!d.bal)return '';const dif=difBal(d);return `<span class="chk ${dif.length?'no':'ok'}" style="margin-left:6px">${dif.length?'✗ Balanza: '+dif.length+' diferencia'+(dif.length>1?'s':''):'✓ Cuadra con kilos balanza'}</span>`}
+function difBal(d){const s={};for(const k in d.agg){const [t,,p]=k.split('|'),x=s[p]=s[p]||{des:0,rec:0,emb:0};x[{D:'des',R:'rec',C:'emb'}[t]]+=d.agg[k].neto}
+  const out=[];new Set([...Object.keys(s),...Object.keys(d.bal||{})]).forEach(p=>['des','rec','emb'].forEach(f=>{const a=(s[p]||{})[f]||0,b=((d.bal||{})[p]||{})[f]||0;if(Math.abs(a-b)>=1)out.push({p,f,a,b})}));return out}
+function control(d){if(!d)return '<p class="mut">Sin listado cargado.</p>';
+  const filas=Object.entries(d.agg).sort().map(([k,a])=>{const [t,c,p]=k.split('|');return `<tr><td>${{D:'Descarga',C:'Embarque',R:'Recarga'}[t]}</td><td>${esc(CTAS[c]||c)}</td><td>${esc(PROD[p].n)}</td><td class="n num">${a.n}</td><td class="n num">${fmt(a.kg)}</td></tr>`}).join('');
+  const reb=Object.entries(d.merma).map(([p,v])=>`<tr><td>Rebaja en calada</td><td>SPSA</td><td>${esc(PROD[p].n)}</td><td></td><td class="n num">${fmt(v)}</td></tr>`).join('');
+  let bal='<p class="mut">No cargaste el de kilos balanza.</p>';
+  if(d.bal){const dif=difBal(d),ps=[...new Set([...Object.keys(d.bal)])];
+    bal=`<div class="scroll"><table><thead><tr><th>Producto</th><th class="n">Descarga balanza</th><th class="n">Recarga</th><th class="n">Embarque</th></tr></thead><tbody>${ps.map(p=>`<tr><td>${esc(PROD[p].n)}</td>${['des','rec','emb'].map(f=>{const x=dif.find(z=>z.p===p&&z.f===f);return `<td class="n num ${x?'neg':''}">${fmt(d.bal[p][f])}${x?` <small>(listado ${fmt(x.a)})</small>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="${dif.length?'neg':'ok'}" style="font-weight:600">${dif.length?'Hay diferencias entre la balanza y los netos del listado: revisá antes de cerrar.':'Los kilos de balanza coinciden con los netos del listado.'}</p>`}
+  return `<h3 style="font-size:18px;margin:10px 0 6px">Kilos balanza</h3>${bal}<h3 style="font-size:18px;margin:16px 0 6px">Listado por exportador</h3>
+    <div class="scroll"><table><thead><tr><th>Movimiento</th><th>Exportador</th><th>Producto</th><th class="n">Viajes</th><th class="n">Kilos netos</th></tr></thead><tbody>${filas}${reb}</tbody></table></div>`}
+function mostrarAvisos(a){$('msgs').innerHTML=a.map(t=>`<p class="msg${/no se pudo|no lo reconozco|no encuentro|no es un/.test(t)?' err':''}">${esc(t)}</p>`).join('')}
+
+/* ---------- diálogos ---------- */
+function abrir(html){const g=$('dlg');g.innerHTML=html;g.showModal();g.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>g.close())}
+const optC=sel=>Object.entries(CTAS).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${esc(v)}</option>`).join('');
+function pedirMapa(nombres){
+  abrir(`<h3>Exportadores nuevos</h3><p class="mut" style="margin-top:0">No sé a qué cuenta van estos nombres del listado. Elegilos una vez y quedan guardados.</p>
+    <form id="fm">${nombres.map((n,i)=>`<label class="fl">${esc(n)}<select data-n="${i}"><option value="">Elegí…</option>${optC('')}</select></label>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn sol">Guardar</button><button type="button" class="btn" data-x>Cancelar</button></div></form>`);
+  $('fm').onsubmit=e=>{e.preventDefault();const sel=[...$('fm').querySelectorAll('select')];if(sel.some(s=>!s.value))return;
+    sel.forEach(s=>{MAPA[norm(nombres[+s.dataset.n])]=s.value});guardarMapa();$('dlg').close();procesar([])}}
+function nuevoAjuste(){if(!DIA||DIA.cerrado){mostrarAvisos(['Primero soltá el listado del día que querés ajustar.']);return}
+  let sg=-1;abrir(`<h3>Ajuste del ${esc(fCorta(DIA.fecha))}</h3><form id="fa">
+    <label class="fl">Exportador<select id="aC">${optC('COFCO')}</select></label>
+    <label class="fl">Producto<select id="aP">${Object.entries(PROD).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('')}</select></label>
+    <div class="seg"><button type="button" data-s="-1" aria-pressed="true">Resta</button><button type="button" data-s="1" aria-pressed="false">Suma</button></div>
+    <label class="fl">Kilos<input id="aK" inputmode="numeric" required></label><label class="fl">Motivo o nota<input id="aN"></label>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn sol">Agregar</button><button type="button" class="btn" data-x>Cancelar</button></div></form>`);
+  $('fa').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sg=+b.dataset.s;$('fa').querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  $('fa').onsubmit=e=>{e.preventDefault();const kg=+String($('aK').value).replace(/[^\d]/g,'');if(!kg)return;
+    guardarDia({...DIA,ajustes:[...(DIA.ajustes||[]),{c:$('aC').value,p:$('aP').value,kg:sg*kg,nota:$('aN').value.trim(),usuario:USUARIO}]});$('dlg').close()}}
+function cerrarDia(){const r=calcular();
+  abrir(`<h3>Cerrar el ${esc(fCorta(DIA.fecha))}</h3><p>El saldo de <b class="num">${fmt(r.hoy)} kg</b> queda como saldo anterior del día siguiente, para todo el equipo.</p>
+    ${DIA.bal&&difBal(DIA).length?'<p class="neg">La balanza no coincide con el listado.</p>':''}${DIA.bal?'':'<p class="mut">No cargaste el de kilos balanza.</p>'}
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn sol" id="ok">Cerrar el día</button><button class="btn" data-x>Cancelar</button></div>`);
+  $('ok').onclick=()=>{const ant=BASE;guardarDia({...DIA,cerrado:true,baseAnt:ant,saldoFinal:r.hoy,cerradoPor:USUARIO});
+    guardarBase({fecha:DIA.fecha,saldo:r.S,origen:'Cierre del '+fCorta(DIA.fecha),usuario:USUARIO,ts:Date.now()});$('dlg').close()}}
+
+/* ---------- guardado: compartido si hay base de datos, si no en memoria ---------- */
+const plano=o=>JSON.parse(JSON.stringify(o));
+const LK='pantallazo_existencias_local';
+function local(){try{localStorage.setItem(LK,JSON.stringify({BASE,DIA,MAPA}))}catch(e){}}
+function fallo(e){local();DB=null;mostrarAvisos([e&&e.code==='permission-denied'?'La base de datos no dejó guardar (permiso denegado): por ahora queda solo en esta computadora. Hay que habilitar las colecciones pantallazo_ en las reglas de Firestore.':'No se pudo guardar en la base ('+((e&&e.code)||'sin conexión')+'). Quedó solo en esta computadora.'])}
+function guardarDia(d){DIA=d;render();local();if(DB&&d.fecha)DB.collection('pantallazo_dias').doc(d.fecha).set(plano(d)).catch(fallo)}
+function guardarBase(b){BASE=b;render();local();if(DB)DB.collection('pantallazo_estado').doc('base').set(plano(b)).catch(fallo)}
+function guardarMapa(){local();if(DB)DB.collection('pantallazo_estado').doc('mapa').set(plano({m:MAPA})).catch(fallo)}
+
+/* ---------- eventos ---------- */
+const dz=$('drop');['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));
+['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('on')}));
+dz.addEventListener('drop',e=>leer([...e.dataTransfer.files]));$('fin').addEventListener('change',e=>{leer([...e.target.files]);e.target.value=''});
+$('bAj').onclick=nuevoAjuste;$('bCerrar').onclick=cerrarDia;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-qaj]');if(!b||!DIA)return;const a=[...DIA.ajustes];a.splice(+b.dataset.qaj,1);guardarDia({...DIA,ajustes:a})});
+render();
+
+try{const l=JSON.parse(localStorage.getItem(LK)||'null');if(l){BASE=l.BASE;DIA=l.DIA;MAPA=l.MAPA||{};render()}}catch(e){}
+
+/* ---------- login y base compartida (mismo Firebase que el panel) ---------- */
+firebase.initializeApp({apiKey:"AIzaSyCOmTzD10kEyVWcwXVZjr3o99cK8JgQYuk",authDomain:"posicupos.firebaseapp.com",projectId:"posicupos",storageBucket:"posicupos.firebasestorage.app",messagingSenderId:"420069933145",appId:"1:420069933145:web:001f62cbad90c11c90f148"});
+const auth=firebase.auth(),DOM='@posicupos.firebaseapp.com';
+const toEmail=u=>{u=u.trim().toLowerCase();return u.includes('@')?u:u+DOM};
+let escuchando=false;
+function escuchar(){if(escuchando)return;escuchando=true;DB=firebase.firestore();
+  const err=e=>{if(e&&e.code==='permission-denied')mostrarAvisos(['La base de datos no deja leer las colecciones pantallazo_: por ahora funciona solo en esta computadora.']);DB=null};
+  DB.collection('pantallazo_estado').doc('base').onSnapshot(s=>{if(s.exists){BASE=s.data();render();local()}},err);
+  DB.collection('pantallazo_estado').doc('mapa').onSnapshot(s=>{if(s.exists)MAPA=s.data().m||{}},()=>{});
+  DB.collection('pantallazo_dias').orderBy('fecha','desc').limit(1).onSnapshot(s=>{const d=s.docs[0];if(d){DIA=d.data();render();local()}},()=>{});}
+auth.onAuthStateChanged(u=>{if(u){USUARIO=(u.email||'').replace(DOM,'');$('login').classList.add('oculto');escuchar()}else{$('login').classList.remove('oculto');setTimeout(()=>$('lu').focus(),50)}});
+$('lf').addEventListener('submit',async e=>{e.preventDefault();$('lm').textContent='';$('lb').disabled=true;
+  try{await auth.signInWithEmailAndPassword(toEmail($('lu').value),$('lp').value)}catch(err){$('lm').textContent=/credential|password|not-found/.test(err.code)?'Usuario o contraseña incorrectos.':'No se pudo ingresar ('+err.code+').'}
+  finally{$('lb').disabled=false}});
+
+/* ---------- compartir por WhatsApp: imagen del pantallazo ---------- */
+async function imagen(){const bg=getComputedStyle(document.body).backgroundColor;
+  const el=$('cap');el.classList.add('foto');
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  try{return await htmlToImage.toBlob(el,{backgroundColor:bg,pixelRatio:2,width:el.offsetWidth,height:el.offsetHeight,style:{margin:'0'},filter:n=>!(n.hasAttribute&&n.hasAttribute('data-nocap'))})}finally{el.classList.remove('foto')}}
+function textoResumen(){const r=calcular();return `Existencias · operaciones del ${fCorta(DIA.fecha)}\nSaldo: ${fmt(r.hoy)} kg\nDescargado: ${fmt(r.des)} kg (${r.cam} camiones)\nEmbarcado: ${fmt(r.emb)} kg · Recargas: ${fmt(r.rec)} kg`}
+$('bWa').onclick=async()=>{const b=$('bWa'),t0=b.textContent;b.disabled=true;b.textContent='Armando la imagen…';
+  try{const blob=await imagen(),nom=`Existencias ${DIA.fecha.split('-').reverse().join('-')}.png`,file=new File([blob],nom,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Existencias',text:textoResumen()})}catch(e){if(e.name!=='AbortError')throw e}}
+    else{let copiada=false;try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copiada=true}catch(e){}
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      mostrarAvisos([(copiada?'Imagen copiada: abrí el chat en WhatsApp Web y pegala con Ctrl+V. ':'')+'También se descargó como '+nom+'.'])}}
+  catch(e){mostrarAvisos(['No se pudo armar la imagen ('+(e.message||e)+').'])}
+  finally{b.textContent=t0;b.disabled=!DIA}};
+}
+</script>
+</body>
+</html>
