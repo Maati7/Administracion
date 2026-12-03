@@ -49,7 +49,7 @@ button,select,input{font:inherit;color:inherit}
 <header class="top">
   <div><div class="mut" id="sub">Terminal de graneles · Unidades VI-VII</div>
   <h1 id="titulo">Movimientos del día</h1></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap" data-nocap><a class="btn" href="./" style="text-decoration:none;display:inline-flex;align-items:center">← Panel</a><button class="btn" id="bAj">Agregar ajuste</button><button class="btn" id="bWa" disabled>Copiar para WhatsApp</button><button class="btn sol" id="bCerrar" disabled>Cerrar el día</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap" data-nocap><a class="btn" href="./" style="text-decoration:none;display:inline-flex;align-items:center">← Panel</a><button class="btn" id="bAj">Agregar ajuste</button><button class="btn" id="bBorrar" disabled>Borrar lo cargado</button><button class="btn" id="bWa" disabled>Copiar para WhatsApp</button><button class="btn sol" id="bCerrar" disabled>Cerrar el día</button></div>
 </header>
 <label class="drop" id="drop" data-nocap>
   <input type="file" id="fin" multiple accept=".xls,.xlsx,.json" hidden>
@@ -258,7 +258,7 @@ function render(){
   $('sub').textContent=d?`Operaciones del ${fLarga(d.fecha).toLowerCase()}`:'Terminal de graneles · Unidades VI-VII';
   $('chips').innerHTML=[[d&&d.archivo,'Listado de camiones'],[d&&d.balArch,'Kilos balanza'],[BASE&&('Saldo al '+fCorta(BASE.fecha)),'Saldo anterior']]
     .map(([v,l])=>`<span class="fchip ${v?'ok':'no'}">${esc(v?l+': '+v:l)}</span>`).join('');
-  $('bWa').disabled=!d||!BASE;$('bCerrar').disabled=!d||d.cerrado||!BASE||d.fecha<=BASE.fecha;$('bCerrar').textContent=d&&d.cerrado?'Día cerrado':'Cerrar el día';
+  $('bWa').disabled=!d||!BASE;$('bBorrar').disabled=!d&&!BASE;$('bBorrar').textContent=d&&d.cerrado?'Reabrir el día':'Borrar lo cargado';$('bCerrar').disabled=!d||d.cerrado||!BASE||d.fecha<=BASE.fecha;$('bCerrar').textContent=d&&d.cerrado?'Día cerrado':'Cerrar el día';
   $('cargMsg').textContent=d?'':'Todavía no se cargó nada';
   const k=(lb,c,v,sub)=>`<div class="k" style="--c:${c}"><span>${lb}</span><div class="big num">${fmt(v)} <small>kg</small></div><p>${sub}</p></div>`;
   $('cards').innerHTML=k('Descargado','var(--des)',r.des,`${r.cam} camiones${r.vag?' · '+r.vag+' vagones':''}`)+k('Embarcado','var(--emb)',r.emb,r.emb?`${r.nEmb} parcela${r.nEmb===1?'':'s'}`:'Sin embarques')
@@ -335,18 +335,29 @@ function cerrarDia(){const r=calcular();
 
 /* ---------- guardado: compartido si hay base de datos, si no en memoria ---------- */
 const plano=o=>JSON.parse(JSON.stringify(o));
-const LK='pantallazo_existencias_local';
+const LK='movimientos_dia_local';
 function local(){try{localStorage.setItem(LK,JSON.stringify({BASE,DIA,MAPA}))}catch(e){}}
-function fallo(e){local();DB=null;mostrarAvisos([e&&e.code==='permission-denied'?'La base de datos no dejó guardar (permiso denegado): por ahora queda solo en esta computadora. Hay que habilitar las colecciones pantallazo_ en las reglas de Firestore.':'No se pudo guardar en la base ('+((e&&e.code)||'sin conexión')+'). Quedó solo en esta computadora.'])}
-function guardarDia(d){DIA=d;render();local();if(DB&&d.fecha)DB.collection('pantallazo_dias').doc(d.fecha).set(plano(d)).catch(fallo)}
-function guardarBase(b){BASE=b;render();local();if(DB)DB.collection('pantallazo_estado').doc('base').set(plano(b)).catch(fallo)}
-function guardarMapa(){local();if(DB)DB.collection('pantallazo_estado').doc('mapa').set(plano({m:MAPA})).catch(fallo)}
+function fallo(e){local();DB=null;mostrarAvisos([e&&e.code==='permission-denied'?'La base de datos todavía no deja guardar los movimientos: por ahora queda solo en esta computadora. Falta agregar el permiso en las reglas de Firebase.':'No se pudo guardar en la base ('+((e&&e.code)||'sin conexión')+'). Quedó solo en esta computadora.'])}
+function guardarDia(d){DIA=d;render();local();if(DB&&d.fecha)DB.collection('movimientos_dias').doc(d.fecha).set(plano(d)).catch(fallo)}
+function guardarBase(b){BASE=b;render();local();if(DB)DB.collection('movimientos_estado').doc('base').set(plano(b)).catch(fallo)}
+function borrarDia(f){DIA=null;render();local();if(DB)DB.collection('movimientos_dias').doc(f).delete().catch(fallo)}
+function borrarBase(){BASE=null;render();local();if(DB)DB.collection('movimientos_estado').doc('base').delete().catch(fallo)}
+function guardarMapa(){local();if(DB)DB.collection('movimientos_estado').doc('mapa').set(plano({m:MAPA})).catch(fallo)}
 
 /* ---------- eventos ---------- */
 const dz=$('drop');['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('on')}));
 ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('on')}));
 dz.addEventListener('drop',e=>leer([...e.dataTransfer.files]));$('fin').addEventListener('change',e=>{leer([...e.target.files]);e.target.value=''});
-$('bAj').onclick=nuevoAjuste;$('bCerrar').onclick=cerrarDia;
+$('bAj').onclick=nuevoAjuste;
+$('bBorrar').onclick=()=>{const d=DIA;
+  if(d&&d.cerrado){abrir(`<h3>Reabrir el ${esc(fCorta(d.fecha))}</h3><p>Se deshace el cierre: el saldo anterior vuelve a ser el del ${esc(fCorta(d.baseAnt?d.baseAnt.fecha:''))} y se borra lo cargado de ese día, para que lo vuelvas a tirar.</p>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn sol" id="ok">Reabrir</button><button class="btn" data-x>Cancelar</button></div>`);
+    $('ok').onclick=()=>{borrarDia(d.fecha);if(d.baseAnt)guardarBase(d.baseAnt);else borrarBase();$('dlg').close();mostrarAvisos(['Día reabierto: volvé a soltar los listados.'])};return}
+  abrir(`<h3>Borrar lo cargado</h3><form id="fb">${d?`<label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="bD" checked style="width:20px;height:20px;margin-top:3px"><span>Listado de camiones, kilos balanza y ajustes del ${esc(fCorta(d.fecha))}</span></label>`:''}
+    ${BASE?`<label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="bB" ${d?'':'checked'} style="width:20px;height:20px;margin-top:3px"><span>Saldo anterior (${esc(fmt(sum(BASE.saldo)))} kg al ${esc(fCorta(BASE.fecha))}): después hay que volver a soltar el respaldo de Existencias</span></label>`:''}
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn sol">Borrar</button><button type="button" class="btn" data-x>Cancelar</button></div></form>`);
+  $('fb').onsubmit=e=>{e.preventDefault();const bd=$('bD')&&$('bD').checked,bb=$('bB')&&$('bB').checked;if(!bd&&!bb)return;
+    if(bd)borrarDia(d.fecha);if(bb)borrarBase();$('dlg').close();mostrarAvisos([bd&&bb?'Se borró todo.':bd?'Se borró lo cargado del día.':'Se borró el saldo anterior.'])}};$('bCerrar').onclick=cerrarDia;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-qaj]');if(!b||!DIA)return;const a=[...DIA.ajustes];a.splice(+b.dataset.qaj,1);guardarDia({...DIA,ajustes:a})});
 render();
 
@@ -358,10 +369,10 @@ const auth=firebase.auth(),DOM='@posicupos.firebaseapp.com';
 const toEmail=u=>{u=u.trim().toLowerCase();return u.includes('@')?u:u+DOM};
 let escuchando=false;
 function escuchar(){if(escuchando)return;escuchando=true;DB=firebase.firestore();
-  const err=e=>{if(e&&e.code==='permission-denied')mostrarAvisos(['La base de datos no deja leer las colecciones pantallazo_: por ahora funciona solo en esta computadora.']);DB=null};
-  DB.collection('pantallazo_estado').doc('base').onSnapshot(s=>{if(s.exists){BASE=s.data();render();local()}},err);
-  DB.collection('pantallazo_estado').doc('mapa').onSnapshot(s=>{if(s.exists)MAPA=s.data().m||{}},()=>{});
-  DB.collection('pantallazo_dias').orderBy('fecha','desc').limit(1).onSnapshot(s=>{const d=s.docs[0];if(d){DIA=d.data();render();local()}},()=>{});}
+  const err=e=>{if(e&&e.code==='permission-denied')mostrarAvisos(['La base de datos todavía no deja guardar los movimientos: por ahora funciona solo en esta computadora. Falta agregar el permiso en las reglas de Firebase.']);DB=null};
+  DB.collection('movimientos_estado').doc('base').onSnapshot(s=>{BASE=s.exists?s.data():null;render();local()},err);
+  DB.collection('movimientos_estado').doc('mapa').onSnapshot(s=>{if(s.exists)MAPA=s.data().m||{}},()=>{});
+  DB.collection('movimientos_dias').orderBy('fecha','desc').limit(1).onSnapshot(s=>{const d=s.docs[0];DIA=d?d.data():null;render();local()},()=>{});}
 auth.onAuthStateChanged(u=>{if(u){USUARIO=(u.email||'').replace(DOM,'');$('login').classList.add('oculto');escuchar()}else{$('login').classList.remove('oculto');setTimeout(()=>$('lu').focus(),50)}});
 $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lm').textContent='';$('lb').disabled=true;
   try{await auth.signInWithEmailAndPassword(toEmail($('lu').value),$('lp').value)}catch(err){$('lm').textContent=/credential|password|not-found/.test(err.code)?'Usuario o contraseña incorrectos.':'No se pudo ingresar ('+err.code+').'}
