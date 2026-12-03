@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pantallazo de existencias</title>
+<title>Movimientos del día</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
@@ -48,8 +48,8 @@ button,select,input{font:inherit;color:inherit}
 </style>
 <header class="top">
   <div><div class="mut" id="sub">Terminal de graneles · Unidades VI-VII</div>
-  <h1 id="titulo">Pantallazo de existencias</h1></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap" data-nocap><a class="btn" href="./" style="text-decoration:none;display:inline-flex;align-items:center">← Panel</a><button class="btn" id="bAj">Agregar ajuste</button><button class="btn" id="bWa" disabled>Compartir por WhatsApp</button><button class="btn sol" id="bCerrar" disabled>Cerrar el día</button></div>
+  <h1 id="titulo">Movimientos del día</h1></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap" data-nocap><a class="btn" href="./" style="text-decoration:none;display:inline-flex;align-items:center">← Panel</a><button class="btn" id="bAj">Agregar ajuste</button><button class="btn" id="bWa" disabled>Copiar para WhatsApp</button><button class="btn sol" id="bCerrar" disabled>Cerrar el día</button></div>
 </header>
 <label class="drop" id="drop" data-nocap>
   <input type="file" id="fin" multiple accept=".xls,.xlsx,.json" hidden>
@@ -127,7 +127,7 @@ dialog::backdrop{background:#0008}dialog h3{margin:0 0 12px;font-size:24px}
 </div>
 <dialog id="dlg"></dialog>
 </div>
-<div id="login" class="login"><form id="lf"><h3 class="cond" style="font-size:28px;margin:0 0 4px">Existencias</h3><p class="mut" style="margin:0 0 8px">Entrá con el mismo usuario del panel de Administración.</p>
+<div id="login" class="login"><form id="lf"><h3 class="cond" style="font-size:28px;margin:0 0 4px">Movimientos del día</h3><p class="mut" style="margin:0 0 8px">Entrá con el mismo usuario del panel de Administración.</p>
 <label class="fl">Usuario<input id="lu" autocomplete="username" required></label><label class="fl">Contraseña<input id="lp" type="password" autocomplete="current-password" required></label>
 <p id="lm" class="neg" style="min-height:1.4em;margin:4px 0"></p><button class="btn sol" id="lb" style="width:100%">Ingresar</button></form></div>
 <style>.login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:16px;z-index:9}.login.oculto{display:none}.login form{background:var(--card);border-radius:16px;padding:24px;width:min(380px,100%)}</style>
@@ -254,7 +254,7 @@ function calcular(){
 /* ---------- pantalla ---------- */
 function render(){
   const r=calcular(), d=DIA;
-  $('titulo').innerHTML=d?`Informe del ${esc(fCorta(addDay(d.fecha,1)))} <span class="pill ${d.cerrado?'ce':'ab'}">${d.cerrado?'Cerrado':'Abierto'}</span>`:'Pantallazo de existencias';
+  $('titulo').innerHTML=d?`Informe del ${esc(fCorta(addDay(d.fecha,1)))} <span class="pill ${d.cerrado?'ce':'ab'}">${d.cerrado?'Cerrado':'Abierto'}</span>`:'Movimientos del día';
   $('sub').textContent=d?`Operaciones del ${fLarga(d.fecha).toLowerCase()}`:'Terminal de graneles · Unidades VI-VII';
   $('chips').innerHTML=[[d&&d.archivo,'Listado de camiones'],[d&&d.balArch,'Kilos balanza'],[BASE&&('Saldo al '+fCorta(BASE.fecha)),'Saldo anterior']]
     .map(([v,l])=>`<span class="fchip ${v?'ok':'no'}">${esc(v?l+': '+v:l)}</span>`).join('');
@@ -374,11 +374,12 @@ async function imagen(){const bg=getComputedStyle(document.body).backgroundColor
   try{return await htmlToImage.toBlob(el,{backgroundColor:bg,pixelRatio:2,width:el.offsetWidth,height:el.offsetHeight,style:{margin:'0'},filter:n=>!(n.hasAttribute&&n.hasAttribute('data-nocap'))})}finally{el.classList.remove('foto')}}
 function textoResumen(){const r=calcular();return `Existencias · operaciones del ${fCorta(DIA.fecha)}\nSaldo: ${fmt(r.hoy)} kg\nDescargado: ${fmt(r.des)} kg (${r.cam} camiones)\nEmbarcado: ${fmt(r.emb)} kg · Recargas: ${fmt(r.rec)} kg`}
 $('bWa').onclick=async()=>{const b=$('bWa'),t0=b.textContent;b.disabled=true;b.textContent='Armando la imagen…';
-  try{const blob=await imagen(),nom=`Existencias ${DIA.fecha.split('-').reverse().join('-')}.png`,file=new File([blob],nom,{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Existencias',text:textoResumen()})}catch(e){if(e.name!=='AbortError')throw e}}
-    else{let copiada=false;try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copiada=true}catch(e){}
-      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-      mostrarAvisos([(copiada?'Imagen copiada: abrí el chat en WhatsApp Web y pegala con Ctrl+V. ':'')+'También se descargó como '+nom+'.'])}}
+  try{const blob=imagen(),nom=`Movimientos ${DIA.fecha.split('-').reverse().join('-')}.png`;
+    // se copia al portapapeles en el mismo clic (Chrome acepta la promesa de la imagen)
+    let copiada=false;try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copiada=true}catch(e){}
+    if(copiada){$('msgs').innerHTML=`<p class="msg">Imagen copiada. Abrí el chat en <a href="https://web.whatsapp.com/" target="_blank" rel="noopener" style="color:inherit;font-weight:700">WhatsApp Web</a> y pegala con Ctrl+V.</p>`}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(await blob);a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      mostrarAvisos([`Este navegador no dejó copiar la imagen: se descargó como ${nom}. En WhatsApp Web adjuntala con el clip.`])}}
   catch(e){mostrarAvisos(['No se pudo armar la imagen ('+(e.message||e)+').'])}
   finally{b.textContent=t0;b.disabled=!DIA}};
 }
