@@ -25,8 +25,8 @@ button,select,input{font:inherit;color:inherit}
 .btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--gold);background:transparent;color:var(--gold);font-weight:600;cursor:pointer}
 .btn.sol{background:var(--gold);color:light-dark(#fff,#1a1406)}.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
-.foto{width:1180px!important;max-width:none!important;padding:26px 28px 22px!important;background:var(--bg)}.foto [data-nocap]{display:none!important}
-.foto .cards{grid-template-columns:repeat(5,minmax(0,1fr))!important}.foto .main{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)!important}.foto .saldo{grid-column:auto!important}.foto .eq{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.foto{color-scheme:dark;color:var(--ink);width:1180px!important;max-width:none!important;padding:26px 28px 22px!important;background:var(--bg)}.foto [data-nocap]{display:none!important}
+.foto .cards{grid-template-columns:repeat(5,minmax(0,1fr))!important}.foto .main{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)!important}.foto .saldo{grid-column:auto!important}.foto .saldo .big{font-size:76px!important}.foto .eq{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 .capcab{display:none}.foto .capcab{display:block;border-bottom:3px solid var(--gold);padding-bottom:12px;margin-bottom:4px}
 .capcab b{display:block;font:700 34px/1.1 "Barlow Condensed",Barlow,sans-serif}.capcab span{color:var(--mut);font-size:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -78,8 +78,9 @@ button,select,input{font:inherit;color:inherit}
 .main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:14px}
 .box{background:var(--card);border-radius:16px;padding:18px 20px}
 .box h3{margin:0 0 10px;font-size:22px}
+.saldo{background:light-dark(#dfe5e3,#3a3f45)}.saldo .chk.ok{background:light-dark(#cfd8d5,#4a5057);color:var(--ink)}
 .saldo .lbl{font:600 13px Barlow;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
-.saldo .big{font-size:clamp(44px,7vw,80px);line-height:1;margin:8px 0 16px}.saldo .big small{font-size:20px;color:var(--mut)}
+.saldo .big{font-size:clamp(48px,7.5vw,88px);line-height:1;margin:8px 0 16px;font-family:"Barlow Condensed",Barlow,sans-serif}.saldo .big small{font-size:20px;color:var(--mut)}
 .eq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid var(--line);padding-top:12px}
 .eq b{font:700 24px "Barlow Condensed"}.eq div div{font-size:13px;color:var(--mut)}
 .chk{display:inline-block;margin-top:14px;padding:6px 12px;border-radius:99px;font-size:14px;font-weight:600}
@@ -273,15 +274,17 @@ function render(){
   const cuadra=Math.abs(r.suma-r.hoy)<1;
   $('saldo').innerHTML=`<div class="lbl">Saldo hoy</div><div class="big num">${BASE?fmt(r.hoy):'–'} <small>kg</small></div>
     <div class="eq"><div><b class="num">${BASE?fmt(r.ant):'–'}</b><div>Saldo anterior${BASE?' · al '+fCorta(d&&d.cerrado&&d.baseAnt?d.baseAnt.fecha:BASE.fecha):''}</div></div>
-    <div><b class="num ok">+ ${fmt(r.IN)}</b><div>Descargas, rebajas${r.ajMas?' y ajustes':''}</div></div>
-    <div><b class="num neg">− ${fmt(r.OUT)}</b><div>Embarques, recargas${r.ajMenos?' y ajustes':''}</div></div></div>
-    ${BASE?`<span class="chk ${cuadra?'ok':'no'}">${cuadra?'✓ Cuadra con la suma por exportador':'✗ No cuadra con la suma por exportador: '+fmt(r.suma-r.hoy)+' kg'}</span>`:'<p class="mut" style="margin:12px 0 0">Para ver el saldo, cargá el saldo anterior (abajo de todo).</p>'}
+    <div><b class="num ok">+ ${fmt(r.IN)}</b><div>Ingresos · descargas y rebajas</div></div>
+    <div><b class="num neg">− ${fmt(r.OUT)}</b><div>Salidas · embarques y recargas</div></div></div>
+    ${BASE?`<span class="chk ${cuadra?'ok':'no'}">${cuadra?'✓ Cuadra con la suma por cliente · control 0 kg':'✗ No cuadra con la suma por cliente · control '+fmt(r.suma-r.hoy)+' kg'}</span>`:'<p class="mut" style="margin:12px 0 0">Para ver el saldo, cargá el saldo anterior (abajo de todo).</p>'}
     ${balChip(d)}`;
   const tp={};for(const c in r.S)for(const p in r.S[c]){tp[p]=(tp[p]||0)+r.S[c][p]}
   let eq=0;for(const p in tp)eq+=tp[p]*BASE_PH/(PROD[p]?PROD[p].ph:BASE_PH);
   const pc=Math.max(0,eq/CAP*100),R=44,L=2*Math.PI*R;
+  const anillo=(tp,L,R)=>{const eb={};for(const p in tp){const x=tp[p]*BASE_PH/(PROD[p]?PROD[p].ph:BASE_PH),b=PROD[p]?PROD[p].b:p;eb[b]=(eb[b]||0)+x}
+    let o=0;return Object.keys(BASES).filter(b=>eb[b]>0).sort((a,b)=>eb[b]-eb[a]).map(b=>{const len=Math.min(eb[b]/CAP*L,L-o);const c=`<circle cx="55" cy="55" r="${R}" fill="none" stroke="${BASES[b][1]}" stroke-width="13" stroke-dasharray="${len.toFixed(2)} ${L.toFixed(2)}" stroke-dashoffset="${(-o).toFixed(2)}" transform="rotate(-90 55 55)"/>`;o+=len;return c}).join('')};
   $('esp').innerHTML=BASE?`<div class="donut"><svg viewBox="0 0 110 110" role="img" aria-label="${pc.toFixed(1)} % ocupado"><circle cx="55" cy="55" r="${R}" fill="none" stroke="var(--card2)" stroke-width="13"/>
-    <circle cx="55" cy="55" r="${R}" fill="none" stroke="var(--gold)" stroke-width="13" stroke-linecap="round" stroke-dasharray="${(Math.min(pc,100)/100*L).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 55 55)"/></svg>
+    ${anillo(tp,L,R)}</svg>
     <div><div class="big num">${pc.toLocaleString('es-AR',{maximumFractionDigits:1})} %</div><div class="mut" style="font-size:14px">${fmt(eq/1000)} t de ${fmt(CAP/1000)} t<br>quedan ${fmt((CAP-eq)/1000)} t</div></div></div>`:'<p class="mut">Sin saldo cargado.</p>';
   const pb={};for(const p in tp){const b=PROD[p]?PROD[p].b:p;pb[b]=(pb[b]||0)+tp[p]}
   const lista=Object.keys(BASES).filter(b=>Math.abs(pb[b]||0)>=500).sort((a,b)=>pb[b]-pb[a]),mx=Math.max(1,...lista.map(b=>pb[b]));
@@ -386,9 +389,9 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();$('lm').textConte
   finally{$('lb').disabled=false}});
 
 /* ---------- compartir por WhatsApp: imagen del pantallazo ---------- */
-async function imagen(){const bg=getComputedStyle(document.body).backgroundColor;
+async function imagen(){
   const el=$('captura'),f=DIA.fecha;$('capcab').innerHTML=`<b>Existencias · Informe del ${esc(fCorta(addDay(f,1)))}</b><span>Operaciones del ${esc(fLarga(f).toLowerCase())} · Unidades VI y VII</span>`;el.classList.add('foto');
-  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const bg=getComputedStyle(el).backgroundColor;
   try{return await htmlToImage.toBlob(el,{backgroundColor:bg,pixelRatio:2,width:el.offsetWidth,height:el.offsetHeight,style:{margin:'0'},filter:n=>!(n.hasAttribute&&n.hasAttribute('data-nocap'))})}finally{el.classList.remove('foto')}}
 function textoResumen(){const r=calcular();return `Existencias · operaciones del ${fCorta(DIA.fecha)}\nSaldo: ${fmt(r.hoy)} kg\nDescargado: ${fmt(r.des)} kg (${r.cam} camiones)\nEmbarcado: ${fmt(r.emb)} kg · Recargas: ${fmt(r.rec)} kg`}
 $('bWa').onclick=async()=>{const b=$('bWa'),t0=b.textContent;b.disabled=true;b.textContent='Armando la imagen…';
