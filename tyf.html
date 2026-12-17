@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Facturación Transile y Fumigación</title>
+<meta name="claude:search" content="Herramienta para calcular la facturación de transile y fumigación de granos almacenados. Se sueltan el stock de sistema y el listado de buques, la app corta los camiones por primero entrado primero salido, cuenta los días hasta la salida y arma planilla de cotejo, soporte y proforma en PDF y Excel. Lleva el control de lo facturado por período y acumulado anual.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141618);--ink:light-dark(#111,#eceef0);--mut:light-dark(#5b6168,#9aa2aa);--line:light-dark(#d8d8d4,#30343a);--pane:light-dark(#f1f1ee,#1d2024);--sp:#1d6fb8;--sp2:light-dark(#e6f0fa,#17293b);--ok:light-dark(#127a3a,#5fd08b);--okb:light-dark(#dcf3e3,#173826);--bad:light-dark(#b3261e,#ff8a80);--badb:light-dark(#fde3e1,#3d1d1b);--yel:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:600}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--sp)}button.pri{background:var(--sp);color:#fff;border-color:var(--sp)}button.hi{background:var(--yel);color:#111;border-color:#111}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--sp);outline-offset:2px}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.scroll{overflow-x:auto}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--sp);color:#fff}
+.hin{max-width:1240px;margin:auto;padding:18px 20px 0;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.hin img{height:40px;border-radius:4px}
+.hin h1{font-size:clamp(24px,4vw,36px);flex:1}
+.hin small{display:block;font-size:15px;font-weight:500;opacity:.85;margin-top:4px}
+nav{max-width:1240px;margin:auto;padding:12px 20px 0;display:flex;gap:4px;overflow-x:auto}
+nav button{background:transparent;color:#fff;border:0;border-radius:8px 8px 0 0;flex:none}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:auto;padding:20px}
+section[hidden]{display:none}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h2{font-size:20px;margin-bottom:12px}
+.drop{border:2px dashed var(--sp);border-radius:12px;padding:22px;text-align:center;background:var(--sp2);cursor:pointer}
+.drop.on{background:var(--yel);color:#111}
+.drop b{font-size:19px;display:block}
+.files{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.chip{border-radius:999px;padding:5px 12px;font-size:14px;background:var(--pane)}
+.chip.ok{background:var(--okb);color:var(--ok)}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));margin:18px 0}
+.kpi{background:var(--pane);border-radius:12px;padding:16px}
+.kpi span{font-size:14px;color:var(--mut)}
+.kpi b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi.main{background:var(--sp);color:#fff}.kpi.main span{color:#fff;opacity:.85}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.warn{background:var(--badb);color:var(--bad);border-radius:10px;padding:12px 14px;margin:10px 0;font-size:15px}
+.note{font-size:14px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{background:var(--sp);color:#fff;font-weight:600;font-size:13px;padding:8px 6px;text-align:left;vertical-align:bottom}
+td{border-bottom:1px solid var(--line);padding:5px 6px}
+tr.out td{background:var(--pane);font-weight:600}
+td.d60{background:var(--okb);color:var(--ok);font-weight:700}
+td.dno{color:var(--bad)}
+td.imp{color:var(--ok);font-weight:700}
+td input{min-height:32px;font-size:14px;padding:0 6px}
+.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.row>*{flex:1 1 160px}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:18px;background:var(--sp);border-radius:4px}
+dialog{border:0;border-radius:14px;padding:22px;max-width:520px;width:calc(100% - 32px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008}
+.who{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:15px}.who a{color:#fff;font-weight:600}.who button{background:transparent;color:#fff;border-color:#fff8}
+.login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:16px;z-index:20}.login.oculto{display:none}.login form{background:var(--pane);border-radius:16px;padding:24px;width:min(380px,100%);display:grid;gap:12px}.login img{height:40px;justify-self:start;border-radius:4px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:10px;font-size:15px;display:none;z-index:9;max-width:90vw}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+<header>
+<div class="hin"><img id="lgH" alt="Servicios Portuarios S.A."><h1>Transile y fumigación<small id="hsub">Soltá el stock de sistema y el listado de buques</small></h1><div class="who"><a href="./">Volver al panel</a><span id="usr"></span><button id="bSalir">Salir</button></div></div>
+<nav role="tablist">
+<button role="tab" data-t="cargar" aria-selected="true">Cargar y calcular</button>
+<button role="tab" data-t="planilla">Planilla de cotejo</button>
+<button role="tab" data-t="buques">Buques y salidas</button>
+<button role="tab" data-t="control">Control de facturado</button>
+</nav>
+</header>
+<main>
+<section id="cargar">
+<div class="drop" id="drop" tabindex="0" role="button"><b>Soltá acá los Excel</b>Stock de sistema (fecha · nommov · kilos · saldo) y listado de buques (Nº · buque · exportador · cereal · fecha). Pueden venir en un mismo libro o separados. También .xls y .csv.<input type="file" id="fin" multiple accept=".xlsx,.xls,.xlsm,.csv" hidden></div>
+<div class="files" id="files"></div>
+<div class="acts" style="align-items:center"><button id="bBorrar">Borrar lo cargado</button><span id="sync" class="chip"></span></div>
+<div class="grid" style="margin-top:18px">
+<div class="card"><h2>Cliente</h2>
+<div class="grid">
+<label>Exportador (como figura en el listado)<input id="cCli" list="dlCli" autocomplete="off"></label><datalist id="dlCli"></datalist>
+<label>Cereal<input id="cCer" list="dlCer" autocomplete="off"></label><datalist id="dlCer"></datalist>
+<label>Razón social<input id="cRaz"></label>
+<label>C.U.I.T.<input id="cCuit"></label>
+<label>Condición I.V.A.<input id="cIvaC"></label>
+</div></div>
+<div class="card"><h2>Período y tarifa</h2>
+<div class="grid">
+<label>Facturo al (fecha de corte)<input type="date" id="cCorte"></label>
+<label>Fecha de cálculo del stock que queda<input type="date" id="cCalc"></label>
+<label>Fecha de emisión<input type="date" id="cEmi"></label>
+<label>Tarifa USD por tonelada<input id="cTar" inputmode="decimal"></label>
+<label>Cobra cada (días)<input id="cPer" inputmode="numeric"></label>
+<label>I.V.A. %<input id="cIva" inputmode="decimal"></label>
+</div></div>
+</div>
+<div id="warns"></div>
+<div class="kpis" id="kpis"></div>
+<div class="acts">
+<button class="pri" id="bPdfP">PDF planilla de cotejo</button>
+<button class="pri" id="bPdfS">PDF soporte</button>
+<button class="pri" id="bPdfF">PDF proforma</button>
+<button id="bXls">Excel (las 3 hojas)</button>
+<button class="hi" id="bReg">Registrar como emitida</button>
+</div>
+<p class="note" id="nDesde"></p>
+<div class="card" style="margin-top:16px"><h2>Soporte de lo que se factura</h2><div class="scroll"><table id="tSop"></table></div></div>
+</section>
+
+<section id="planilla" hidden>
+<div class="row" style="margin-bottom:12px"><label>Mostrar desde<input type="date" id="pDesde"></label><label style="flex:0 1 auto">&nbsp;<button id="pAuto">Desde automático</button></label></div>
+<p class="note">Los textos de las transferencias se pueden corregir acá (por ejemplo "Transf. de AMAGGI"). Quedan guardados y salen así en los PDF y el Excel.</p>
+<div class="scroll"><table id="tPla"></table></div>
+</section>
+
+<section id="buques" hidden>
+<p class="note">Si un buque no está en el listado, escribí su nombre en la tabla y queda guardado. Cada camión toma como fecha de salida el primer día de carga del buque que se lo lleva por PEPS. Lo que todavía está en planta usa la fecha de cálculo.</p>
+<div class="scroll"><table id="tBuq"></table></div>
+</section>
+
+<section id="control" hidden>
+<div class="kpis" id="kAnio"></div>
+<div class="grid">
+<div class="card"><h2>Por mes de emisión</h2><div class="row" style="margin-bottom:12px"><label>Año<select id="sAnio"></select></label></div><div class="bars" id="bars"></div></div>
+<div class="card"><h2>Facturado antes de usar la app</h2><p class="note">Marca como ya facturado todo lo que cumplió los días hasta la fecha que pongas, para el cliente y cereal de arriba. No suma a los totales en USD.</p>
+<div class="row"><label>Cumplido hasta<input type="date" id="hFecha"></label><label style="flex:0 1 auto">&nbsp;<button id="bHist">Marcar facturado</button></label></div></div>
+<div class="card"><h2>Respaldo</h2><p class="note">Todo se guarda en la base compartida del panel. Igual podés bajar un respaldo de las facturas, clientes y textos corregidos.</p>
+<div class="acts"><button id="bBak">Descargar respaldo</button><button id="bRes">Cargar respaldo</button><input type="file" id="fRes" accept=".json" hidden></div><p class="note" id="nSync"></p></div>
+</div>
+<div class="card" style="margin-top:16px"><h2>Facturas emitidas</h2><div class="acts"><button id="bXlsC">Excel del control</button></div><div class="scroll"><table id="tFac"></table></div></div>
+</section>
+</main>
+
+<dialog id="dlg"><h2 id="dT" style="font-size:22px;margin-bottom:10px"></h2><div id="dB"></div><div class="acts" style="justify-content:flex-end;margin-top:16px"><button id="dNo">Cancelar</button><button class="pri" id="dOk">Aceptar</button></div></dialog>
+<div id="toast" role="status"></div>
+<div id="login" class="login"><form id="lf"><img id="lgL" alt="Servicios Portuarios S.A."><h2 style="font-size:26px">Transile y fumigación</h2><p class="note" style="margin:0">Entrá con el mismo usuario del panel de Administración.</p><label>Usuario<input id="lu" autocomplete="username" required></label><label>Contraseña<input id="lp" type="password" autocomplete="current-password" required></label><p id="lm" style="min-height:1.4em;margin:0;color:var(--bad)"></p><button class="pri" id="lb">Ingresar</button></form></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.13.2/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.13.2/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.13.2/firebase-firestore-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+const LOGO_SP="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQoAAABPCAIAAACcSxz1AAAd7UlEQVR4Xu2deXQd1Zng76317fumfbXkVd6xTQDbLAkkxA1NgKShGzokfWYyPWTgpKcT0qdnppMm3UlOkyELOSFhkiZAdwgQcFgNCd4wjnfLtizJsiRrf/tae90751Y9ybKxsQWSJUP9/I9Vr959tdyvvv0WDD+0DVhYWJwLyrosFhbnwxIPCwtLPCwspo6lPSwsLO1hYTF1LO1hYWFpDwuLqWNpDwsLS3tYWEwdS3tYWFjaw8Ji6ljaw8LC0h4WFlPH0h4WFpb2sLCYOpb2sLCwtIeFxdSxtIeFxXlhZvraQAjIP4upgRG+wBcoCCAkFxbj0zsbG84AG+Octd3cOHn7xJb3bp/47ln7UFT5zk4cwPn2hBBQ458hjM8aB4DJ50J2mNqlmklmUDwwBgEnc02Tb1HMCebQKc91aAr2poSXjqayojYxqyYDAaj08jcuDK6odguKfmCwuL0ncyore23M6lq3m6dN0YIQKBruGCvlRX1hhTPoZDHGEAAV4VNZ+VRaEhR9TZ0n6GQhBLt68/GiYv6K38Esq/Z4eSov6/tOFVaSMZlEUW0fLuQkHQLAMbAl4tjY7G+NOnSEj40Kf+jKDOfl+RF7ldemIbDjZDYvaaZEhJzssmr31Y3ekItLlpRdvfldfbmcqJXlEIAKD7dhXmBNvQchfHi4uK0n15sSdeNQZ52ZFA8A3Byzsdl/+/IohGc/eyzOB0uDzbu7tnSgzHm0bsjFPf6FBYuiTp6lEMafW4peP57+yrPHKzzc319f3xqxqzqGENAQlhT9O1v69w/m//aa6nX1Hg2ROYcwkDX0yrHUv/1x4LrWwB3Lok6e+v5bpx7bOYgweZCvrPF8/5ZmB0u/1pE6PiZ885P1zUH7tpO5r28+kRJUr435/IroV66urvTwNA0xxoqGgg7mqX2jd62u2LQ4VFLQ7U+0Z0WVhqA55PzWZxpXVLtdPE1RACPwFytiR0ZK//ByT/tIkYKwPmj/2nW1n10Y4miIIbh9eXRLZ+rbr/cdHxNYevYFZAbFAxCVQe7TXDjPywmsSUIB6To4l2dIQXjvFRWratwaxt0JIV5Uqn38cF5WdfKRi6PtLE1BlJc0jGFJQYqOaEiZ21Ud5yXNzlIeF3fPFRWHh4q/O5y4ZUk4wrG3r4g+sXtEVHUbS21o8lV6+LykvdaRhhCQ75KvUxAQzfbZxaGvbawLu9mirB8bLBVkvSlkZ2iKpig7Q3l4BgKNgkQIK9z8Y3e2LqlwaTrujAsjObnGzzeFHJ9o9D56W8u9T3eM5OSrG72bFoU4mjqZEgcy0sIKZ0bQT2Vkem44xTMqHhYfCEw07fmsUQqCKxs8AIB4XvnHl09u78k0hR2qjnVEnkQm23qy//Byz2BWNhQIWlrlMj85MlJ88IXuVbWeb1xfF3Cy6+f5XutMdcWFSi/fGLAtjDn2DRRiHn5NvRcA0JMU3+xMR93sxDkgjJuC9k1LwmE3m5e0h9/o+8W7wxjAxRXOmIebfKrkuQjwf7uqekHUgTF+9uDYt17vywiqi6e/fXPTF1ZEWyOOBzfUfvPlEzV+G89Q8aL6w22Dv/rTyJJKl89OlxSNmxvyMTeE1OKiwQCMFYiTEHRy966Jra73ZkRtICsZurqMz86sqPFc3ehfXu32O5gJXxhhXJC1P3RlRo0RGBpCDH/+7rCoIo6Bm5aEaAosijlbInZJQ691pCRNn3C3MXGgYUPQvjDqBAC81pH+jwNx3TDG2keKr3WkUiV18pRmKGrjPD9HU71p8Sc7B1MlFQOQE/X/82pvSdY5hlpY4Yi4ONMJCTmZW9pCN7T6MyV1/0CBpebKtLS0x2UGQvixncMLY84qn+2mhaFPLQh1J4Rf7Br69z+NTeic1bWe1bVEwwxkpYc29wxkZFN0OIaaH3HW+m0RF9EJh4eKoor+0J05lRYWxFw3Lgj97J3hKxu8dpbuTYnPHYxr+Azvh6ag20Y7OTJ3T2WkdEnlWfJ/2oxOTvIUMMY+O+13kNkVL6ipUtlNhxCIKmofLa6t89oZysXT23pyW3tyK6tdG5r9G5r9A1npl7tHntw7miqqNLHmZhlLPC4zMAD7B/J3P3nsjuXRNXWehqCtNeL46obazriQHg8HZUStPy3pCA9mpcR4PAoA0Bp2/t/bWrx2RtbQm53pV46li7Km6PjXe8f+903OgIPZ0Oy/usmvI/xOXy5R1OCZFh4GWNOxhshQDo7mGIgwJtHdc6HqWDZ25RmKoygSrTXCMzQEHo7MOgyAoKLOeOHBF7puXRK+ssHbELQ1BO0PbKgVFP0nO4aoc4btLi1zRYtZXDxhFxtwMN99q+/ep489vmtY0ZHfzq6t902YVwcHiw++0HXPr49+Y3PPgUESIDKncFZUMcAMBeMF5UfbBzvjRWSYWM8fTiSLip2h71weqfCwaUF76UhS1MqPfBMIgK4Tu26sIAMAllW5llaaLg322ukKD8/ThgyYO0OYl7TuhIgxqPXzK+vcNo4cA8/CVXWeVuKQgHhRHcvJURfn5umf7Bz8/K/af7RjUEPYxdM1PuKQzIX8x+xqD8MJNTJbFz85PgqQaWWaI1O2H1ia+uLayhsXBH+5e2QoJwXtDARA1tFoQZ4Yy8HB+oDdydPlxz8sC053Ujw+VvrsolBdwHZtS+D4mJASVAjASE5+9Xjq3isq19Z7dYz3nMq0DxeNxMNZ9wX3JMWdvfn5Uefaes8DG2ufPRgXFb2t0pUVtR29uYlUppGthM8eGFtc4Yy6uQc31Ph4ZjAnVXr4+9ZV0hSMF5XNR5IaBne2RT63LPy79uSRkWLYyWokzkYXZF1HeA4oj1kVj3yhOJJIS5Jy/jjNRxXodjkrI0G7jZ/qGTpY6pPzA22Vru/d0hzPKyEXifEcHCj8sTsbIPFVMt7yavfDNzdqCEsKemTrQGdcYAw73snSzx9K+B3srW3he1bHjo4UXzmWkjXE0tRTe8fuWBZ18bSs4TeOZ8reAiYizBj5B5aGNEXFC9JzB+J1ftv6Zt/Ni0JXNfokFYVd7C/eHd7Rm2Wo8v7EGaHAi+2JppD9CytjiytcD29qShfVoJO1sdRoXn5mf/yZfaNBJ7usyr2qxtNW6U4LqoujbSy9f6Cwuy+nI0wTwZ9lZk97YNTVN/ofu08O5pTZvwyXFoRBY0XwL9c7FlZPWTxETX906+CtbeGmoN1lo7sTwpGR4m8PxQcyootz9aclkvVAmIaQoqBunJekof6MVOHhB7LSWEH+zYGxSi9X6bFdWe/Z1ZcbzSsQgs4x4fWO1LJqd19a2t6TRUaYmKTYddyXkhACgxmZZBUh3D9U+O5b/b1pcXWtO+TkIAB7TuWJl6+g0YLakxQFVVd0ono0DH60Y3AoJ29s8TeHHG6e7k1JPWlha3fm2YNxSUM5SXvu4BhN4daI0+9ghnJqV1z87cH4zr4cOzcCu7MnHgAnCuLOONud58dt448Lqo4XQOaTIlo49TOWNfxSe2Jnb64xZA/YmZyodyVLGUGjKDhWkB/dOuDk6XKdFQAawl0JISdpj+8aeuFwIiOoyZI2nMsWZd1nZxAGomI42qTSBH3/j6cagvZ0SelLSaazQkGYEdRH3h5wcFSqpKUFzdRCh4cLJxJCfcBW5eMRBv1paTgvI4R/eyC+vSerIRwvqKbDI8j6U/vGXjuWbgzb/XYmK2onkkJW0DSEaQqKCtrakz04XKz326JuLkfcFSEtaMTjf2/12Gwwm+IBaQrQtFna9rECY0TRFPOBovvkUlEwWVSSRkjKCAiReUxDmJf1bSdzkx05I1lBHOU/9efN2BFJdWDwTm+O+D2TKgUxBt1xoSsuAEBuy7iHTYJLW3uyABNlQma8cacggIKiHx0tHR0tlf8GkILg4HABDxlyNR4NgMbPJUpKolQu6MJGIHhy0DYjqOmSao4DjETKZNkwvZ/3mSAX3OHDMIviAWma0RCQVP0Saw+GghN1LggAVUMXLI+dXhQdSxrSUPnJPVU0HSv66e9SRvSJNeKgNCRlPBgBBSHTuyV+HSYOPU2RGWyANfLpuAwY0sXSxBhDCMuaaZGdBkLAkagUFlUEAWAZiqUMyw1hWSf1tez49aQgVDFSNVMSSWaQY8i9paGxs3b6Mhufkh810RAidWLG4Aw5ZoKOgUIUCdEzOsnpQI6Bpvoy0RG5jOYWFWGWgtzkj6eD2RMPSNVWRK5fBFuy6qWMLmMIe5Nid1I0r56TpdrqPH776dTyJUBDuMZvC7nOKMS4SCAAbZWu+VHHRFCpKOvdcaE7IZBiK0gmjY2lVlV6V1S7Y25O1nB/RnynN9eflkiWDwKepT7R4IuMl4FADOIl9chwMSOqdQGbmU+cAAIy/oGhgp2l1tR5i4reMVIiSRWMYx5uaZXbS/wf8fiYIBNxx9VeW1uly8UTd/7oaKk7IZoF6jEPt6rWwzPlW63pqC8jHR8VZA3bWLg45m6NOGQdHyNfIYEEVcdeO7Oiybu0yh1ysHlZP5kSt/dk40XFOEsiPH4Hu6HZtyjmYmnYl5EODRWOjJT0aX3UzZ54ANhU4f8fG12yhi6leGhI//GbXSeSZaXss7NfWltxRb1X1y9dcBkbgSCf43Q508UDIVjf5HtgYy0yIq+QAkUZdYwWn9wz9vIxclYxN/f5ldE/XxJpjTpMJVmQ9T39uZ++M7ztRFbRkZNl7l1TcVWjj9hLFLFn4kX10HDxB2+fago5/nVTMwB4QrGxDDyZEL/x+54qH/+9P2vuT0uPvD3QlxZVHTcG7Q+sr1kQcz6+a+hURhJVXdPRpsWh+9ZVBhykeP6trsz/fPFEQdYhBE0h+0M31Iec5JQpMvtRX0p65Vjyl7tHIIQ3zA/8109UZUXtkbcHjowUIUO1ROx/sbLi5kXB+oDNtMTSJXVbT/axHUOHhosawn47c//6ms8vj0Tc5Cmj6njHyexXn+8eycnT6LbMongQ9Ro1zu1SokgCJefxeD6UoUDYxVV4phxBmj0gx1KkkgoAQdElBdX4+Bof77Wzh4YLOVG7e1Xsq+trnDzdn5H29OeDTmZVrffalkCVz/aNzT1bT2QgBD4HG3SxEIBUSXHZmFYH2xpxQABebE9Kqs7RVMBBmkB0hJOCKutYx8DB0k6O9jtYkrAzfB5DwhkXT7t5Bholug6eXtfgbQzaR/Ny2MVd3xqIerliQsRGPUvIxQUdjKrjlKBE3VzExdUFbIM55a3OlDkyBaGdoXSEq738l6+suntVzMZQ7SPFw8PFlrCjrdJ1S1s46ub+/qWeo6PFa+f5714VDTjY/rS4/WT2qkZfwMmKij69fuxsisesICuqqmsAlMUSYUDs2ssK83hFVX/xcOKVjtRdK2M3LQw2BG1r67yDWfm+dZVOnn63P/eTHUMHBgounv7csshfXVHRGnHct7aiJymUFOKWQACygvbwln6E8T99usnN0+ub/T/cOvC3z3Y1BG1/d1191M2SZo+Xe2QN9aXEBVFHuUVhvFGJCIlxJKb5pCG8tMpT57cBAH62a+RvrqyIurm1dZ7+pKQSD4JUi2GjavifXuvbOM93//oan51ZV+fZ0ZM1LSJMTCZyYBvm+f+8LWJjqFc7Uo/vGjo+JoSc3BfXxG5fHl3X4P2rK2L/8mb/0mqXi6MBAM/sj/96z0hjKO6zMxnSQDad9/JS2jVzhA+Sq56DqAh0JoRXO1IdY0VS2kRTDUHbsmpX1M3lJe31jvTm9uRAVj46WvrFruH9AwUAwMZ5/saQfeJcZB1t78k+uWesKJu9ezgjals607t6c+QxDEBGIOPsOEma+94/0oqNiNMnGry1AXtJ1l87ljqREAEgzSFOnsyx8hMIg2RJffFI/HeHE2bgmGXg5AAexsBjZ5bVuAMO5lRG+s2B+Nbu7EhO2T+Yf2TrgDEmEZ4KD5cpaWb11+pa9/Xzg3lJ33kyP+236WOnPT4y2Gh4ZYOXpeG1LQEAQEnRM4LWYMz+VEk7mRJVhBwsjQEczMoDGcmsI/TaSFuTOVl5Bq6q9ayt87qMGsHelFSSSTsUz5RlgaKAjaPMDOPk6zZRWjWxEWEQcLCLYi6vjd7ak00UlO092dW1nkUxV7XflpOM+K8RoPU7mBsXBD+9METylap+IiHKRkDMBJNWXjZqFBQPZeX+tIRI2A2yNH0iIfZnpKVVLjdPe2zMG8dTbZXO61sD17UElhvZzF29uR/vGIwXpzPSY4nH5QrPUEaBrc/BEhujY1TY1pNtCBLbhqMhT1PlWYxJIfpEIFsfb/7AGLg45oENtQ6OcnDUzp7sD7YNlBTSSv5eSFi1bIIS0TDy6cisHDHRMZ4fdTSHiXC+1ZVGELzZmfnSukq/g7260Xd8TJhI0bSGnd/d1Fzts6UE9fmD8c1HktgoXZkQEE1HmhEmYWgSxp18PJxRZoIwRgAfjwsPv9m/pSvTVuG8YT5pu28M2kUVff+t/g8YLz8XlnhcriCEc5IWz6tFVd/dl3upPXkiKfYYAeuwm1tU4bRztKQSN2N5tbs1QnqYRgtKoqAgo4sDQlBU9ICd8TuJPvnNwfiOnqyZrzingJh5EhtNuXhGQ1hUsIOl3DyZP5qOGQhW1rqrfUQ4Ny0Or63z0hA6eYaj4TVNvv/cP1pO+mGQFtUqr81nZ46Nlp7cM9qXFoNGOGtcu8BkUe1Pk6Lg1ohjaZXzwGBe1pCkoY3N/nlh4v8ki2q6SFqCIQDPHYy/epT+7aH4s19s89qYK+u9do4unkfIPwAzLh6XOOX3UYCknC/sYUoa2tyefGL3CMA4WVIzgqYjvPdUft9AfmWN545lEQjAqx2psIu7a1VsebULAPCbA3GyxMF4qZ+kosd2DN6/viboZO9YHnmxPSmoZ+cEJ6a1oCJZQwEn+5mFwcGslJe0O5ZFY0bgMV5UHRy9osrjsxM9tqrGPfkuzI86GkIkLGYqkKGc/Ez36NdvqK/wcJ+aH2wfKU2OjEBIzmtHb/ZTCwItEcdXrqp28cy2E5nWqPPeNZX1ht//1L6x4bz0Z0sif7k69m5f7vdHU/OjDt5oPsnLmqydNtU+PDMrHiSyDpAqlVSV9FJeGojDx/E0+2FLuUggRVM1WdZRedWZSwGElKaqUukcq0GdiY7BWEE9PFzgSUktMVAYCnbEhR9sHfjWp5vqA7Yvrau8pS3MMTDo5FgKbj6SfHLPSE5So+5yFJum4I7eXFuV65Yl4SvqPV9eV/nI26fO2aOnY3A8Xtp+Mnt9S2Btg2de2K5jHHQS2ehLS4cGCzE33xqxUxBu68keGCyoRjSwxsfd2haJufl19d6jI8T9ILX3Knp6f/wLK2N1AdutS8M7enNHR0jYoKw9jL7DXb25J3aPPLChhnRHra+9Z3XMZSORXxrCJ3YNv9iesHP0LUtCq2vdSyqdtywJOXiGp6mCqP1q96iC0DQWKc2geEAA86L6yt6e9gNZSSKu4SWAGLIMe83yluuWNTv4D5J3m0BX1YPHe1/f15kuSu8ft5lWSE3IYEET1AgFmfd0XBDsRgsrR0O7UUliKJpyLRRC4K3OTLLY+ddrYp9eFKo1HrcDGen/7R5+9mBitKCYdVOckS4ki4pg/J03+m+YH/Tw9N9cVfWnU2QRKoqCNuMnyA+Rsi0yek9C+N5b/YKif3J+sMJLBAwhvLuPBJT2DBT++zXVdQHieDx/cOyloynTEvOT9sNAzMNd1xKIFxSO1LsDG0sNZqTvbOn76Z3zWyKO/3JV1b9u6aeM6BVNkeIXs+H26b2jfWnpvjUVVzf56oNk5O6E8NOdQ78/mkwLJHr7L2/2FWTtxgUh83e7EqV/++Pg1p70NMoGuazhh7ZN6909A9ItADGF9EvZ0SGq+O4rKr/5qSYzn3oWhXz+fz2399cnypJT5eUfvW3e1U3+9+6pyuKzu7q/u3VsVL7UrQcYQA2QoNM5b02ll6v28hoGozllMCefZYcZMVboslFhJxdwMIqOkiU1VVIllZQVknQeRVZU8NlpRQcnEkJJ1hdUOFwcTSyfrDKSlx0c3Ryy8wwsyHrHaGnCPKYgcPNM2MX67CQPmJP0RFHNi6QuqjZgC7tYhMGJpJgTysqWgmB+zOniKEFBiaJS6bWxNMiLekdccHLU/JiThaCkooGM5LIxVR5eR2jQOACaIoWMjNHaHnVzXhtdVFCypKQFTdXKZwHJwdBRF+9z0JoOhnJSVtQU49NpZAa1h9kFqJA8z8z+yllIWNfNJ96Hw3go0ypkZUyfO6Azk7zP4Q/nlOHceLnue/YzZADnRM1MVhjrMxDTy5Qis8q9O0FCSWUgODYqmMOYowmKfniY5FLMttiJHREmXexZUZ1YvNRcvgQAUtPeny4bCKeXEiXxtPGQruGimENRhn44YKRizNHzkj6cJe64oUOMCw/JcaYFNSNqpJDXOAujfLF8FgCTdU/yomBuISU2459OIzM+cT/0LJ0yZtpvun53ekebNjCwc5SToxECJU2XiWd3hnM3YQ3SFKDK8VdSG3LOCoHTaYcLOYinDTlDcj78RX6fH5y8OvM5V2qerDZnyPqdWfGgKehgaRL9m4YrebGIKu3mSan0xX7hcgNCsKzKfduy8JIKl6SiQ8PFNzrTBwYL5hqhE5BlQSi4tt6zssZDOmsgfOlosnOsNEMz6SPJDIoHxjjs5G5fGrmqiay6d6EH07ShG+XiHtsMntrsMi/k+NHnWprCdnPx+6uavLV+2/3Pd5lL606gYxwxIrZ3GmscUxCSrtqUJGm6JSEXyQzOIWzERlqi9o1G1YPFtEBT8J4rYvMiDlFFu3oz+waKVzd520eKutFONBlEMtnOZVVuUUUFWY95uPVNvt8fIdlDiuQnLC7MDIqH6ZpPa3eKBfET5hvLeOZE7efvDu/qzT+zf1RUEal1nSQfCAM7Qy2MORqD9q6E0BkX1jf7P9HobQzZelLlVjCLC/IxrNi9vMEAdJKOcBBxsd/+TNOXr6wMuViyPvuZxivCOOLmllS4bCx1aKj41N7RU2mRpakFUaeLK78AxOKCWOJxmaEj/IOtAzt6syUV1fhsD91Q//wX2/7xpkaXjZ54r5IpKc1hx+IKUktybKz0dnem3yjavXFBsMLLzak3MM1lLPG4/BjNK7f+vP2ufz/69L7Rgazs4umbF4ZuWhDEiNhURnUtsawWxZwNIftYQSnKusvGdCdEQUHLq90NQTvJuxnvwblgJPdjzsz6HhYzQYWbqw/ZDgwWdpzMbloS/vHtLU6ebgzZWYaKeliEwEheDjq5hTGnnSHvpPn6dXX3X1PtsbE8S3zyFVXu3X15RSfWl6joWVG1/MPz8bETD3Pxv4vBrPqea9hY+mvX1d62LPLo1sH24eL6JvImgJSgnUxKS6pc37qpYayg/POW/kovv7SKWFZm/53XzmCywAKmSfuU/4X2RLWPf3BD7YmU+PCW/tSkVdwtJjPj4oExUhWF3Jm5ceFlSTq9xpO58hhGuqpok1aOMrcrsqSp6iVM2FwUDpZaVu3mGPjQDXXmF0QVbT+R/UN3atPiyNp6b1bU9g4UBBnNCzsKsv5mV7pjlLjyqo6unee/ssHbFLa3RpzXzvOtqHGvrvX8bOewJR6zoj2gglDfaGarnpRE8WIf2jMLlEVhLFcCoFzULWt691BSSZySlPIyfiYQQKQpxweKis4aCfg5It0knvt3v+u+a1WsOeRw8aT15/BQ4Zl98WRROx4v7e7PDWWVIyOlRTFnb1o8OFj84bbBvafyxltqUVdcQAD7bGzAyewbLNQEyJKhWbFcCmXxXmawYhcDYGdgJS871KymqdNXBvVhIO8AzwBnHJRLdHkaNjpEWsqepT2IhGBcRPwY8MmQHW/PnhOoOnZwVF3AFnRwWVE9mRIl0gMEORrW+W0I4NG80hC0Bxxsoqj0pyWyuqHx6hknTzcRoaISRXU4J9UH7MN5OSdoc0X05x4zKB7jGEu4zJ0zN1bXP6O7mSwec66X0ZcrR898L9jcwMi3jpd2j5fNGsEoDEl5Ljl0s4lgchHhxEmSHYwRjPWN556DNWeYcd+DKA1qDryh+vwYk+kyq2A0F64965zIi5UnRR7eO+/PqLE91wgWZ2HlPSwszoslHhYWlnhYWEwdS3tYWFjaw8Ji6ljaw8LC0h4WFlPH0h4WFpb2sLCYOpb2sLCwtIeFxdSxtIeFhaU9LCymjqU9LCws7WFhMXUs7WFhYWkPC4up8/8BAI0Z8PsGL3MAAAAASUVORK5CYII=";
+const LOGO_PF="data:image/png;base64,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";
+
+// ===== Núcleo de cálculo TyF (PEPS) =====
+const MES={jan:0,ene:0,feb:1,mar:2,apr:3,abr:3,may:4,jun:5,jul:6,aug:7,ago:7,sep:8,set:8,oct:9,nov:10,dec:11,dic:11};
+function dayNum(y,m,d){return Math.round(Date.UTC(y,m,d)/864e5)}
+function toDay(v,refYear){
+  if(v==null||v==='')return null;
+  if(typeof v==='number'){ // serial de Excel
+    if(v>20000&&v<90000)return Math.round(v)-25569;
+    return null;
+  }
+  if(v instanceof Date){return dayNum(v.getFullYear(),v.getMonth(),v.getDate())}
+  let s=String(v).trim(), m;
+  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return dayNum(+m[1],+m[2]-1,+m[3]);
+  if(m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/)){let y=+m[3];if(y<100)y+=2000;return dayNum(y,+m[2]-1,+m[1])}
+  if(m=s.match(/^(\d{1,2})[\s\-\/]([A-Za-zÁÉÍÓÚáéíóú]{3})[a-z]*\.?(?:[\s\-\/](\d{2,4}))?$/)){
+    const mo=MES[m[2].toLowerCase().slice(0,3)];if(mo==null)return null;
+    let y=m[3]?+m[3]:refYear; if(y<100)y+=2000; return dayNum(y,mo,+m[1]);
+  }
+  return null;
+}
+function fmtDay(d,style){if(d==null)return'';const t=new Date(d*864e5);const dd=t.getUTCDate(),mm=t.getUTCMonth()+1,yy=t.getUTCFullYear();
+  if(style==='mov'){const M=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];return String(dd).padStart(2,'0')+'-'+M[mm-1]+'-'+String(yy).slice(2)}
+  return dd+'/'+mm+'/'+yy}
+function num(v){if(typeof v==='number')return v;if(v==null)return NaN;let s=String(v).trim().replace(/\s|kg\.?/gi,'');if(/,\d{1,2}$/.test(s)||/\.\d{3}/.test(s))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)}
+const norm=s=>String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+
+// Lee la hoja de stock (matriz de filas) -> movimientos
+function parseStock(rows){
+  let h=-1,cF,cM,cK,cS;
+  for(let i=0;i<Math.min(rows.length,30);i++){const r=(rows[i]||[]).map(norm);
+    const f=r.findIndex(x=>x==='FECHA'),m=r.findIndex(x=>/^NOMMOV|^MOVIMIENTO|^CONCEPTO/.test(x)),k=r.findIndex(x=>/^KILOS|^KG|^CANTIDAD/.test(x));
+    if(f>=0&&m>=0&&k>=0){h=i;cF=f;cM=m;cK=k;cS=r.findIndex(x=>/^SALDO/.test(x));break}}
+  if(h<0)throw new Error('No encuentro las columnas fecha / nommov / kilos en el stock.');
+  const out=[];let lastYear=null;const cD=(rows[h]||[]).map(norm).findIndex(x=>x==='CDESTINAT'||x==='DESTINATARIO'||x==='CLIENTE'),cP=(rows[h]||[]).map(norm).findIndex(x=>x==='CCODPRO'||x==='PRODUCTO'||x==='CEREAL');
+  for(let i=h+1;i<rows.length;i++){const r=rows[i]||[];const mov=String(r[cM]??'').trim();if(!mov)continue;
+    let d=toDay(r[cF],lastYear);if(d==null)continue;lastYear=new Date(d*864e5).getUTCFullYear();
+    let kg=num(r[cK]);if(isNaN(kg))kg=0;
+    if(/saldo anterior/i.test(mov)){const s=num(r[cS]);if(!isNaN(s)&&s>0)kg=s}
+    if(!kg)continue;
+    out.push({i:out.length,day:d,mov,kg:Math.round(kg)});if(cD>=0&&r[cD]&&!out.cliente)out.cliente=String(r[cD]).trim();if(cP>=0&&r[cP]&&!out.cereal)out.cereal=String(r[cP]).trim();
+  }
+  return out;
+}
+// Listado de buques
+function parseBuques(rows){
+  let h=-1,c={};
+  for(let i=0;i<Math.min(rows.length,30);i++){const r=(rows[i]||[]).map(norm);
+    const n=r.findIndex(x=>x==='N'||x==='NO'||x==='NRO'||x==='NUMERO'),b=r.findIndex(x=>x==='BUQUE'),e=r.findIndex(x=>/^EXPORTADOR|^CLIENTE/.test(x));
+    if(n>=0&&b>=0&&e>=0){h=i;c={n,b,e,cer:r.findIndex(x=>/^CEREAL|^PRODUCTO|^GRANO/.test(x)),t:r.findIndex(x=>/^TON/.test(x)),f:r.findIndex(x=>/^FECHA/.test(x))};break}}
+  if(h<0)throw new Error('No encuentro las columnas Nº / BUQUE / EXPORTADOR en el listado.');
+  const out=[];
+  for(let i=h+1;i<rows.length;i++){const r=rows[i]||[];const n=parseInt(r[c.n]);const b=String(r[c.b]??'').trim();if(!n||!b)continue;
+    out.push({n,buque:b.replace(/\s+/g,' '),exp:String(r[c.e]??'').trim(),cereal:c.cer>=0?String(r[c.cer]??'').trim():'',tons:c.t>=0?num(r[c.t]):null,fin:c.f>=0?toDay(r[c.f]):null})}
+  return out;
+}
+
+function cliMatch(exp,cli){const e=norm(exp),c=norm(cli);if(!e||!c)return false;return e.includes(c)||c.includes(e)||e.split(' ')[0]===c.split(' ')[0]}
+const EMB=/embarque\s*:?\s*n?[°º]?\s*(\d+)/i;
+// cfg: {cliente, cereal, corte, calc, periodo, tarifa, labels:{key:texto}}
+function calcular(movs,buques,cfg,billed){
+  const P=cfg.periodo||60;
+  const ms=movs.filter(m=>m.day<=cfg.corte);
+  const cli=norm(cfg.cliente),cer=norm(cfg.cereal);
+  // lotes y salidas
+  const lots=[],outs=[],occ={},groups=[];
+  for(const m of ms){
+    if(m.kg>0){const base=m.day+'|'+norm(m.mov)+'|'+m.kg;occ[base]=(occ[base]||0)+1;
+      lots.push({...m,key:base+'|'+occ[base]});}
+    else{const e=m.mov.match(EMB);let g=null;
+      if(e){const n=+e[1];g=groups.find(x=>x.n===n&&m.day-x.last<=25);
+        if(!g){let cand=buques.filter(b=>b.n===n&&b.fin!=null&&Math.abs(b.fin-m.day)<=45);
+          let c2=cand.filter(b=>cliMatch(b.exp,cfg.cliente)&&(!cer||norm(b.cereal).includes(cer)||cer.includes(norm(b.cereal))));if(c2.length)cand=c2;
+          cand.sort((a,b)=>Math.abs(a.fin-m.day)-Math.abs(b.fin-m.day));
+          const man=(cfg.buqNombres||{})[n+'|'+m.day];g={n,first:m.day,last:m.day,kg:0,buque:man||(cand[0]?cand[0].buque:null),manual:!!man,info:cand[0]||null,movs:[]};groups.push(g)}
+        g.last=m.day}
+      const o={...m,out:-m.kg,group:g,salida:g?g.first:m.day};if(g){g.kg+=o.out;g.movs.push(o)}outs.push(o)}
+  }
+  // PEPS
+  const pieces=[];let li=0,off=0;const warn=[];
+  for(const o of outs){let need=o.out;o.pieces=[];
+    while(need>0&&li<lots.length){const L=lots[li],take=Math.min(L.kg-off,need);
+      const p={lot:L,a:off,b:off+take,kg:take,out:o};pieces.push(p);o.pieces.push(p);need-=take;off+=take;if(off>=L.kg){li++;off=0}}
+    if(need>0)warn.push('La salida del '+fmtDay(o.day)+' ('+o.mov+') no tiene stock suficiente: faltan '+need.toLocaleString('es-AR')+' kg.');
+  }
+  for(;li<lots.length;li++){const L=lots[li];if(L.kg-off>0)pieces.push({lot:L,a:off,b:L.kg,kg:L.kg-off,out:null});off=0}
+  // días, bloques, pendientes
+  for(const p of pieces){p.exit=p.out?p.out.salida:cfg.calc;p.dias=p.exit-p.lot.day;p.veces=p.dias>=P?Math.floor(p.dias/P):0;p.items=[];p.billedInfo=[];
+    for(let k=1;k<=p.veces;k++){
+      const bl=(billed[p.lot.key]||[]).filter(x=>x.k===k).map(x=>[Math.max(x.a,p.a),Math.min(x.b,p.b),x.inv]).filter(x=>x[1]>x[0]).sort((x,y)=>x[0]-y[0]);
+      let cur=p.a;for(const[a,b,inv]of bl){if(a>cur)p.items.push({l:p.lot.key,a:cur,b:a,k});cur=Math.max(cur,b);if(!p.billedInfo.includes(inv))p.billedInfo.push(inv)}
+      if(cur<p.b)p.items.push({l:p.lot.key,a:cur,b:p.b,k});
+    }
+    p.pendKg=p.items.reduce((s,i)=>s+i.b-i.a,0);
+    p.importe=p.items.reduce((s,i)=>s+(i.b-i.a)*cfg.tarifa/1000,0);
+  }
+  // filas de planilla (orden de archivo)
+  const byLot=new Map();for(const p of pieces){if(!byLot.has(p.lot))byLot.set(p.lot,[]);byLot.get(p.lot).push(p)}
+  const rows=[];let saldo=0;const lotByI=new Map(lots.map(l=>[l.i,l])),outByI=new Map(outs.map(o=>[o.i,o]));
+  for(const m of ms){
+    if(lotByI.has(m.i)){const L=lotByI.get(m.i);for(const p of byLot.get(L)||[]){saldo+=p.kg;rows.push({t:'in',p,day:L.day,mov:(cfg.labels&&cfg.labels[L.key])||L.mov,kin:p.kg,saldo})}}
+    else{const o=outByI.get(m.i);saldo-=o.out;rows.push({t:'out',o,day:o.day,mov:o.group?('Embarque : '+o.group.n+(o.group.buque?' MV '+o.group.buque:'')):o.mov,kout:o.out,saldo})}
+  }
+  const items=pieces.flatMap(p=>p.items.map(i=>({...i,p})));
+  // desde automático: después del último saldo<=0 previo al primer pendiente
+  let first=rows.findIndex(r=>r.t==='in'&&r.p.pendKg>0),desde=0;
+  if(first>=0){for(let j=first-1;j>=0;j--)if(rows[j].saldo<=0){desde=j+1;break}}
+  else{for(let j=rows.length-1;j>=0;j--)if(rows[j].saldo<=0){desde=j+1;break}}
+  if(desde>=rows.length)desde=0;
+  return {lots,outs,groups,pieces,rows,items,warn,desdeIdx:desde,
+    totKg:items.reduce((s,i)=>s+i.b-i.a,0),totUsd:Math.round(items.reduce((s,i)=>s+(i.b-i.a)*cfg.tarifa/1000,0)*100)/100};
+}
+function billedMap(facturas,cliKey){const m={};for(const f of facturas){if(f.anulada||f.cli!==cliKey)continue;for(const it of f.items){(m[it.l]=m[it.l]||[]).push({a:it.a,b:it.b,k:it.k,inv:f.nro||f.id})}}return m}
+
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fK=n=>Math.round(n).toLocaleString('es-AR');
+const fU=n=>(Math.round(n*100)/100).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ORD=['','una vez','por segunda vez','por tercera vez','por cuarta vez','por quinta vez','por sexta vez'];
+const today=()=>{const t=new Date();return dayNum(t.getFullYear(),t.getMonth(),t.getDate())};
+const iso=d=>{if(d==null)return'';const t=new Date(d*864e5);return t.toISOString().slice(0,10)};
+const fromIso=s=>s?toDay(s):null;
+$('lgH').src=LOGO_SP;$('lgL').src=LOGO_SP;
+
+// ---------- estado ----------
+const LS='tyf_estado_v1',LD='tyf_datos_v1';
+let S={facturas:[],labels:{},clientes:{},ult:{},upd:0};
+let D={movs:[],buques:[],stockName:'',buqName:''};
+try{const x=JSON.parse(localStorage.getItem(LS));if(x)S=Object.assign(S,x)}catch(e){}
+try{const x=JSON.parse(localStorage.getItem(LD));if(x)D=Object.assign(D,x)}catch(e){}
+let db=null,dl=null;
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+let dbTimer=null,syncedF={},estadoListo=false;
+const hora=()=>{const t=new Date();return t.toLocaleDateString('es-AR')+' '+t.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})};
+const hm=ms=>ms?new Date(ms).toLocaleDateString('es-AR')+' '+new Date(ms).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):'';
+function setSync(t,bad){for(const id of ['nSync','sync']){const e=$(id);if(e){e.textContent=t;e.className=id==='sync'?'chip'+(bad?'':' ok'):'note'}}}
+function save(){S.upd=Date.now();saveLocal();if(!db)return;clearTimeout(dbTimer);dbTimer=setTimeout(pushEstado,400)}
+let pushing=Promise.resolve();
+function pushEstado(){pushing=pushing.then(async()=>{if(!db)return;try{
+  await db.doc('tyf_estado/estado').set({labels:S.labels||{},clientes:S.clientes||{},buqNombres:S.buqNombres||{},upd:S.upd||0});
+  const ids=new Set();
+  for(const f of S.facturas){ids.add(f.id);const j=JSON.stringify(f);if(syncedF[f.id]!==j){await db.doc('tyf_facturas/'+f.id).set(JSON.parse(j));syncedF[f.id]=j}}
+  for(const id of Object.keys(syncedF))if(!ids.has(id)){await db.doc('tyf_facturas/'+id).delete();delete syncedF[id]}
+  setSync('Guardado en la nube · '+hora())}catch(e){setSync('No se pudo guardar en la nube ('+(e&&e.code||'error')+'). Quedó solo en este navegador.',true)}})}
+const CH=180000;
+async function pushDoc(base,obj,rows){const str=JSON.stringify(rows);const parts=Math.max(1,Math.ceil(str.length/CH));
+  for(let i=0;i<parts;i++)await db.doc('tyf_partes/'+base+'_'+i).set({s:str.slice(i*CH,(i+1)*CH)});
+  await db.doc('tyf_estado/'+base).set(Object.assign({},obj,{parts}))}
+async function pullDoc(base,meta){let str='';for(let i=0;i<(meta.parts||1);i++){const s=await db.doc('tyf_partes/'+base+'_'+i).get();if(!s.exists)throw new Error('falta parte');str+=s.data().s}return JSON.parse(str)}
+function saveDatos(which){const now=Date.now();if(which!=='b')D.updS=now;if(which!=='s')D.updB=now;saveLocalDatos();if(db)pushDatos(which)}
+function pushDatos(which){pushing=pushing.then(async()=>{try{
+  if(which!=='b')await pushDoc('stock',{name:D.stockName||'',cli:D.stockCli||'',cer:D.stockCer||'',upd:D.updS||0},D.movs.map(m=>[m.day,m.mov,m.kg]));
+  if(which!=='s')await pushDoc('buques',{name:D.buqName||'',upd:D.updB||0},D.buques.map(b=>[b.n,b.buque,b.exp,b.cereal,b.tons??null,b.fin??null]));
+  setSync('Archivos subidos a la nube · '+hora())}catch(e){setSync('No se pudieron subir los archivos a la nube ('+(e&&e.code||'error')+'). Quedaron solo en este navegador.',true)}})}
+const saveLocalDatos=()=>{try{localStorage.setItem(LD,JSON.stringify(D))}catch(e){}};
+let rT=null;const reRender=()=>{clearTimeout(rT);rT=setTimeout(()=>{recalc()},50)};
+function conectar(){
+  setSync('Conectando con la nube…',true);
+  const tm=setTimeout(()=>setSync('No se pudo llegar a la nube todavía. Lo que veas puede estar desactualizado.',true),10000);
+  db.doc('tyf_estado/estado').onSnapshot(s=>{if(s.metadata.fromCache&&!s.exists)return;clearTimeout(tm);
+    if(s.exists){const r=s.data();
+      if(Array.isArray(r.facturas))for(const f of r.facturas)if(f&&f.id&&!S.facturas.some(x=>x.id===f.id))S.facturas.push(JSON.parse(JSON.stringify(f)));
+      if((r.upd||0)>(S.upd||0)){S.labels=JSON.parse(JSON.stringify(r.labels||{}));S.clientes=JSON.parse(JSON.stringify(r.clientes||{}));S.buqNombres=JSON.parse(JSON.stringify(r.buqNombres||{}));S.upd=r.upd;saveLocal();fillCli();reRender()}
+      else if((S.upd||0)>(r.upd||0)&&!s.metadata.fromCache)pushEstado()}
+    else pushEstado();
+    estadoListo=true;setSync('Conectado a la nube · '+hora())},e=>setSync(e&&e.code==='permission-denied'?'Firebase todavía no deja guardar en esta app: falta agregar el permiso en las reglas. Por ahora queda solo en esta computadora.':'Se cortó la conexión con la nube. Recargá la página.',true));
+  db.collection('tyf_facturas').onSnapshot(q=>{if(q.metadata.fromCache&&q.empty)return;
+    const rem={};for(const d of q.docs){const x=d.data();if(x&&x.id)rem[x.id]=x}
+    const out=[];let pend=false;
+    for(const id in rem){out.push(JSON.parse(JSON.stringify(rem[id])));if(!q.metadata.hasPendingWrites)syncedF[id]=JSON.stringify(rem[id])}
+    for(const f of S.facturas)if(!rem[f.id]){if(syncedF[f.id]&&!q.metadata.fromCache){delete syncedF[f.id]}else{out.push(f);pend=true}}
+    S.facturas=out;saveLocal();reRender();if(pend&&!q.metadata.fromCache)pushEstado()},e=>{});
+  const sub=(base,k,apply)=>db.doc('tyf_estado/'+base).onSnapshot(async s=>{if(s.metadata.fromCache&&!s.exists)return;
+    if(!s.exists){if((base==='stock'?D.movs:D.buques).length)pushDatos(base==='stock'?'s':'b');return}
+    const r=s.data();if((r.upd||0)>(D[k]||0)){try{const rows=await pullDoc(base,r);apply(rows,r);D[k]=r.upd;saveLocalDatos();reRender()}catch(e){}}
+    else if((D[k]||0)>(r.upd||0)&&!s.metadata.fromCache)pushDatos(base==='stock'?'s':'b')},e=>{});
+  sub('stock','updS',(rows,r)=>{D.movs=rows.map((x,i)=>({i,day:x[0],mov:x[1],kg:x[2]}));D.stockName=r.name;D.stockCli=r.cli;D.stockCer=r.cer});
+  sub('buques','updB',(rows,r)=>{D.buques=rows.map(x=>({n:x[0],buque:x[1],exp:x[2],cereal:x[3],tons:x[4],fin:x[5]}));D.buqName=r.name});
+}
+/* ---------- login y base compartida (mismo Firebase que el panel) ---------- */
+firebase.initializeApp({apiKey:"AIzaSyCOmTzD10kEyVWcwXVZjr3o99cK8JgQYuk",authDomain:"posicupos.firebaseapp.com",projectId:"posicupos",storageBucket:"posicupos.firebasestorage.app",messagingSenderId:"420069933145",appId:"1:420069933145:web:001f62cbad90c11c90f148"});
+const auth=firebase.auth(),DOM='@posicupos.firebaseapp.com';
+const toEmail=u=>{u=u.trim().toLowerCase();return u.includes('@')?u:u+DOM};
+auth.onAuthStateChanged(u=>{if(u){$('usr').textContent=(u.email||'').replace(DOM,'');$('login').classList.add('oculto');if(!db){db=firebase.firestore();conectar()}}else{$('login').classList.remove('oculto');setTimeout(()=>$('lu').focus(),50)}});
+$('lf').addEventListener('submit',async e=>{e.preventDefault();$('lm').textContent='';$('lb').disabled=true;
+  try{await auth.signInWithEmailAndPassword(toEmail($('lu').value),$('lp').value)}catch(err){$('lm').textContent=/credential|password|not-found/.test(err.code)?'Usuario o contraseña incorrectos.':'No se pudo ingresar ('+err.code+').'}
+  finally{$('lb').disabled=false}});
+$('bSalir').onclick=()=>{auth.signOut().then(()=>location.reload())};
+async function bajar(name,blob){
+  if(dl){try{await dl.save({filename:name,data:blob});toast('Listo: '+name);return}catch(e){if(e&&e.code==='declined')return;}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3200)}
+function ask(title,html,okTxt){return new Promise(res=>{$('dT').textContent=title;$('dB').innerHTML=html;$('dOk').textContent=okTxt||'Aceptar';const d=$('dlg');
+  const done=v=>{d.close();$('dOk').onclick=$('dNo').onclick=null;res(v)};$('dOk').onclick=()=>done(true);$('dNo').onclick=()=>done(false);d.showModal()})}
+
+// ---------- tabs ----------
+function tab(t){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==t);if(location.hash!=='#'+t){try{history.replaceState(null,'','#'+t)}catch(e){try{location.hash=t}catch(e2){}}}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+if(/^#(cargar|planilla|buques|control)$/.test(location.hash))tab(location.hash.slice(1));
+
+// ---------- configuración ----------
+const cliKey=()=>norm($('cCli').value)+'|'+norm($('cCer').value);
+function lastMonthEnd(){const t=new Date();return dayNum(t.getFullYear(),t.getMonth(),0)}
+function loadCfg(){const u=S.ult||{};
+  $('cCli').value=u.cli??'COFCO';$('cCer').value=u.cer??'SORGO';
+  $('cCorte').value=u.corte||iso(lastMonthEnd());$('cCalc').value=u.calc||$('cCorte').value;$('cEmi').value=iso(today());
+  $('cTar').value=u.tar??'1,45';$('cPer').value=u.per??'60';$('cIva').value=u.iva??'21';fillCli()}
+function fillCli(){const c=S.clientes[cliKey()]||{};const def=norm($('cCli').value)==='COFCO'?{raz:'COFCO INTERNATIONAL ARG. S.A.',cuit:'33-50673744-9',ivac:'Responsable Inscripto'}:{};
+  $('cRaz').value=c.raz??def.raz??$('cCli').value;$('cCuit').value=c.cuit??def.cuit??'';$('cIvaC').value=c.ivac??def.ivac??'Responsable Inscripto'}
+const pnum=v=>parseFloat(String(v).replace(/\./g,'').replace(',','.'))||0;
+function cfg(){return{cliente:$('cCli').value.trim(),cereal:$('cCer').value.trim(),corte:fromIso($('cCorte').value)??lastMonthEnd(),calc:fromIso($('cCalc').value)??fromIso($('cCorte').value),emi:fromIso($('cEmi').value)??today(),
+  tarifa:pnum($('cTar').value),periodo:parseInt($('cPer').value)||60,ivaPct:pnum($('cIva').value),labels:S.labels,raz:$('cRaz').value.trim(),cuit:$('cCuit').value.trim(),ivac:$('cIvaC').value.trim()}}
+['cCli','cCer'].forEach(id=>$(id).addEventListener('change',()=>{fillCli();persistCfg();recalc()}));
+['cCorte','cCalc','cTar','cPer','cIva','cEmi'].forEach(id=>$(id).addEventListener('change',()=>{persistCfg();recalc()}));
+$('cCorte').addEventListener('change',()=>{if(!S.ult.calcManual){$('cCalc').value=$('cCorte').value;persistCfg();recalc()}});
+$('cCalc').addEventListener('input',()=>{S.ult.calcManual=true});
+['cRaz','cCuit','cIvaC'].forEach(id=>$(id).addEventListener('change',()=>{S.clientes[cliKey()]={raz:$('cRaz').value,cuit:$('cCuit').value,ivac:$('cIvaC').value};save();recalc()}));
+function persistCfg(){S.ult=Object.assign(S.ult||{},{cli:$('cCli').value,cer:$('cCer').value,corte:$('cCorte').value,calc:$('cCalc').value,tar:$('cTar').value,per:$('cPer').value,iva:$('cIva').value});saveLocal()}
+
+// ---------- archivos ----------
+const drop=$('drop');
+drop.onclick=()=>$('fin').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('fin').click()}};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('on')};drop.ondragleave=()=>drop.classList.remove('on');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('on');leer([...e.dataTransfer.files])};
+$('fin').onchange=e=>{leer([...e.target.files]);e.target.value=''};
+async function leer(files){
+  const msgs=[],got={};
+  for(const f of files){try{const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});
+    const sheets=wb.SheetNames.map(n=>({n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null})}));
+    const pri=(re)=>[...sheets].sort((a,b)=>(re.test(b.n)?1:0)-(re.test(a.n)?1:0));
+    let st=null,bq=null;
+    for(const s of pri(/stock|sistema|exist/i)){try{const m=parseStock(s.rows);if(m.length>3){st={m,n:s.n};break}}catch(e){}}
+    for(const s of pri(/buque/i)){try{const b=parseBuques(s.rows);if(b.length){bq={b,n:s.n};break}}catch(e){}}
+    if(st){got.s=1;D.movs=st.m;D.stockCli=st.m.cliente||'';D.stockCer=st.m.cereal||'';D.stockName=f.name+' · '+st.n;msgs.push('Stock: '+st.m.length+' movimientos'+(D.stockCli?' · '+D.stockCli+' · '+D.stockCer:''))}
+    if(bq){got.b=1;D.buques=bq.b;D.buqName=f.name+' · '+bq.n;msgs.push('Listado: '+bq.b.length+' buques')}
+    if(!st&&!bq)msgs.push(f.name+': no reconocí ninguna hoja');
+  }catch(e){msgs.push(f.name+': no se pudo leer')}}
+  if(got.s||got.b)saveDatos(got.s&&got.b?'':got.s?'s':'b');toast(msgs.join(' · '));autoCli();
+  if(D.movs.length){const last=D.movs[D.movs.length-1].day;if(!S.ult.corte){$('cCorte').value=iso(last);$('cCalc').value=iso(last)}}
+  recalc();
+}
+
+function autoCli(){if(!D.stockCli&&!D.stockCer)return;
+  if(D.stockCli){const exps=[...new Set(D.buques.map(b=>b.exp.trim()).filter(Boolean))];const m=exps.find(e=>cliMatch(e,D.stockCli));$('cCli').value=m||D.stockCli;
+    const ck=norm($('cCli').value)+'|'+norm(D.stockCer||$('cCer').value);if(!S.clientes[ck]||!S.clientes[ck].raz){S.clientes[ck]=Object.assign(S.clientes[ck]||{},{raz:S.clientes[ck]?.raz||D.stockCli})}}
+  if(D.stockCer)$('cCer').value=D.stockCer.toUpperCase();
+  fillCli();persistCfg();recalc()}
+// ---------- cálculo ----------
+let R=null;
+function recalc(){
+  const c=cfg();
+  $('files').innerHTML=[D.stockName?'<span class="chip ok">Stock: '+esc(D.stockName)+' ('+D.movs.length+' mov.)</span>':'<span class="chip">Falta el stock de sistema</span>',
+    D.buqName?'<span class="chip ok">Buques: '+esc(D.buqName)+' ('+D.buques.length+')</span>':'<span class="chip">Falta el listado de buques</span>'].join('')+(D.updS&&D.movs.length?'<span class="chip">Stock subido el '+esc(hm(D.updS))+'</span>':'');
+  const exps=[...new Set(D.buques.map(b=>b.exp.trim()).filter(Boolean))].sort(),cers=[...new Set(D.buques.map(b=>b.cereal.trim()).filter(Boolean))].sort();
+  $('dlCli').innerHTML=exps.map(x=>'<option value="'+esc(x)+'">').join('');$('dlCer').innerHTML=cers.map(x=>'<option value="'+esc(x)+'">').join('');
+  $('hsub').textContent=(c.raz||c.cliente)+' · '+c.cereal+' · al '+fmtDay(c.corte);
+  if(!D.movs.length){R=null;$('kpis').innerHTML='';$('tSop').innerHTML='';$('tPla').innerHTML='';$('tBuq').innerHTML='';$('warns').innerHTML='';btns(false);renderControl();return}
+  c.buqNombres=S.buqNombres||{};R=calcular(D.movs,D.buques,c,billedMap(S.facturas,cliKey()));R.cfg=c;
+  const w=[...R.warn];
+  const d0=R.rows[R.desdeIdx]?R.rows[R.desdeIdx].day:0;const sinNom=R.groups.filter(g=>!g.buque&&g.first>=d0).map(g=>g.n);if(sinNom.length)w.push('No encontré en el listado los embarques Nº '+[...new Set(sinNom)].join(', ')+'. Podés escribir el nombre del buque en la pestaña Buques y salidas, o soltar un listado que los tenga.');
+  const sa=R.pieces.find(p=>/saldo anterior/i.test(p.lot.mov)&&p.lot.day>=d0);if(sa)w.push('El saldo anterior ('+fK(sa.lot.kg)+' kg) se toma como si hubiera entrado el '+fmtDay(sa.lot.day)+'. Para que los días sean reales, exportá el stock desde una fecha en que el saldo haya estado en cero.');
+  if(c.calc<c.corte)w.push('La fecha de cálculo es anterior a la fecha de corte.');
+  $('warns').innerHTML=w.map(x=>'<div class="warn">'+esc(x)+'</div>').join('');
+  const neto=R.totUsd,iva=Math.round(neto*c.ivaPct)/100;
+  const enPlanta=R.pieces.filter(p=>!p.out).reduce((s,p)=>s+p.kg,0);
+  $('kpis').innerHTML=[['main','A facturar','USD '+fU(neto)],['','Kilos que cumplieron',fK(R.totKg)+' kg'],['','Total con I.V.A.','USD '+fU(neto+iva)],['','Stock en planta al corte',fK(enPlanta)+' kg']]
+    .map(k=>'<div class="kpi '+k[0]+'"><span>'+k[1]+'</span><b>'+k[2]+'</b></div>').join('');
+  btns(R.items.length>0);
+  const sop=soporte();const multi=sop.some(s=>s.k>1);
+  $('tSop').innerHTML='<thead><tr><th>Fecha</th><th>Movimiento</th><th class="num">Kilos</th><th>Salida o cálculo</th><th class="num">Días</th><th>Cumple '+c.periodo+' días</th>'+(multi?'<th>Cobro</th>':'')+'<th class="num">Importe USD</th></tr></thead><tbody>'+
+    (sop.length?sop.map(s=>'<tr><td>'+fmtDay(s.day,'mov')+'</td><td>'+esc(s.mov)+'</td><td class="num">'+fK(s.kg)+'</td><td>'+fmtDay(s.exit)+'</td><td class="num">'+s.dias+'</td><td>'+fmtDay(s.day+c.periodo*s.k)+'</td>'+(multi?'<td>'+s.k+'°</td>':'')+'<td class="num imp">'+fU(s.kg*c.tarifa/1000)+'</td></tr>').join(''):'<tr><td colspan="8">No hay nada pendiente de facturar a esta fecha.</td></tr>')+
+    '</tbody>';
+  const r0=R.rows[R.desdeIdx];$('nDesde').textContent=r0?'La planilla de cotejo arranca el '+fmtDay(r0.day)+' (último momento con saldo en cero antes de lo pendiente). Lo podés cambiar en la pestaña Planilla.':'';
+  if(!$('pDesde').dataset.man&&r0)$('pDesde').value=iso(r0.day);
+  renderPlanilla();renderBuques();renderControl();
+}
+function btns(on){['bPdfS','bPdfF','bReg'].forEach(id=>$(id).disabled=!on);['bPdfP','bXls'].forEach(id=>$(id).disabled=!R)}
+function soporte(res){res=res||R;const c=res.cfg;return res.items.map(i=>({day:i.p.lot.day,mov:(c.labels&&c.labels[i.p.lot.key])||i.p.lot.mov,kg:i.b-i.a,exit:i.p.exit,dias:i.p.dias,k:i.k}))}
+function plaRows(res,desde){res=res||R;let start=res.rows.findIndex(r=>r.day>=desde);if(start<0)start=res.rows.length;return res.rows.slice(start)}
+
+function renderPlanilla(){
+  if(!R)return;const c=R.cfg,desde=fromIso($('pDesde').value)??R.rows[R.desdeIdx]?.day;
+  const rows=plaRows(R,desde),P=c.periodo;const multi=rows.some(r=>r.t==='in'&&r.p.veces>1);
+  $('tPla').innerHTML='<thead><tr><th>Fecha</th><th>Movimiento</th><th class="num">Kilos in</th><th class="num">Kilos out</th><th class="num">Saldo</th><th>Salida o cálculo</th><th class="num">Días</th><th>Cumple '+P+' días</th>'+(multi?'<th class="num">Veces</th>':'')+'<th class="num">Importe USD</th><th>Obs.</th></tr></thead><tbody>'+
+  rows.map(r=>{if(r.t==='out')return'<tr class="out"><td>'+fmtDay(r.day,'mov')+'</td><td>'+esc(r.mov)+'</td><td></td><td class="num">'+fK(r.kout)+'</td><td class="num">'+fK(r.saldo)+'</td><td colspan="'+(multi?6:5)+'"></td></tr>';
+    const p=r.p,edit=/transf/i.test(p.lot.mov)||c.labels[p.lot.key];
+    return'<tr><td>'+fmtDay(r.day,'mov')+'</td><td>'+(edit?'<input data-k="'+esc(p.lot.key)+'" value="'+esc(r.mov)+'" aria-label="Texto del movimiento">':esc(r.mov))+'</td><td class="num">'+fK(r.kin)+'</td><td></td><td class="num">'+fK(r.saldo)+'</td><td>'+fmtDay(p.exit)+(p.out?'':' *')+'</td><td class="num '+(p.dias>=P?'d60':'dno')+'">'+p.dias+'</td><td>'+fmtDay(p.lot.day+P)+'</td>'+(multi?'<td class="num">'+p.veces+'</td>':'')+'<td class="num'+(p.importe>0?' imp':'')+'">'+fU(p.importe)+'</td><td>'+(p.billedInfo.length?'Fact. '+esc(p.billedInfo.join(', ')):'')+'</td></tr>'}).join('')+'</tbody>';
+  $('tPla').querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{const v=i.value.trim();if(v)S.labels[i.dataset.k]=v;else delete S.labels[i.dataset.k];save();recalc()});
+}
+$('pDesde').onchange=()=>{$('pDesde').dataset.man=1;renderPlanilla()};
+$('pAuto').onclick=()=>{delete $('pDesde').dataset.man;$('pDesde').value='';recalc()};
+
+function renderBuques(){
+  if(!R)return;const c=R.cfg,P=c.periodo;const gs=R.groups.slice().reverse();
+  $('tBuq').innerHTML='<thead><tr><th>Nº</th><th>Buque</th><th>Primer día de carga</th><th>Último día</th><th class="num">Kilos del cliente</th><th>Camiones desde</th><th>Hasta</th><th class="num">Días mín.</th><th class="num">Días máx.</th><th class="num">Kg ≥ '+P+' días</th></tr></thead><tbody>'+
+  gs.map(g=>{const ps=g.movs.flatMap(o=>o.pieces);const ds=ps.map(p=>p.dias);const kg60=ps.filter(p=>p.dias>=P).reduce((s,p)=>s+p.kg,0);
+    return'<tr><td>'+g.n+'</td><td>'+((!g.buque||g.manual)?'<input data-bq="'+g.n+'|'+g.first+'" value="'+esc(g.buque||'')+'" placeholder="Nombre del buque" aria-label="Nombre del buque '+g.n+'">':esc(g.buque))+'</td><td>'+fmtDay(g.first)+'</td><td>'+fmtDay(g.last)+'</td><td class="num">'+fK(g.kg)+'</td><td>'+(ps[0]?fmtDay(ps[0].lot.day):'')+'</td><td>'+(ps.length?fmtDay(ps[ps.length-1].lot.day):'')+'</td><td class="num">'+(ds.length?Math.min(...ds):'')+'</td><td class="num">'+(ds.length?Math.max(...ds):'')+'</td><td class="num'+(kg60?' imp':'')+'">'+fK(kg60)+'</td></tr>'}).join('')+'</tbody>';
+  $('tBuq').querySelectorAll('input[data-bq]').forEach(i=>i.onchange=()=>{S.buqNombres=S.buqNombres||{};const v=i.value.trim().toUpperCase();if(v)S.buqNombres[i.dataset.bq]=v;else delete S.buqNombres[i.dataset.bq];save();recalc()});
+}
+
+// ---------- control ----------
+function renderControl(){
+  const fs=S.facturas.filter(f=>!f.hist).sort((a,b)=>b.emi-a.emi||String(b.nro).localeCompare(String(a.nro)));
+  const yrs=[...new Set(fs.map(f=>new Date(f.emi*864e5).getUTCFullYear()))].sort((a,b)=>b-a);const cy=new Date().getFullYear();if(!yrs.includes(cy))yrs.unshift(cy);
+  const sel=$('sAnio'),cur=+sel.value||cy;sel.innerHTML=yrs.map(y=>'<option'+(y===cur?' selected':'')+'>'+y+'</option>').join('');
+  const fy=fs.filter(f=>!f.anulada&&new Date(f.emi*864e5).getUTCFullYear()===cur);
+  const sum=(a,k)=>a.reduce((s,f)=>s+f[k],0);
+  $('kAnio').innerHTML=[['main','Facturado '+cur+' (neto)','USD '+fU(sum(fy,'neto'))],['','Total con I.V.A. '+cur,'USD '+fU(sum(fy,'total'))],['','Kilos facturados '+cur,fK(sum(fy,'kg'))+' kg'],['','Facturas '+cur,fy.length]]
+    .map(k=>'<div class="kpi '+k[0]+'"><span>'+k[1]+'</span><b>'+k[2]+'</b></div>').join('');
+  const M=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];const mm=M.map((m,i)=>sum(fy.filter(f=>new Date(f.emi*864e5).getUTCMonth()===i),'neto'));const mx=Math.max(1,...mm);let acc=0;
+  $('bars').innerHTML=mm.map((v,i)=>{acc+=v;return'<div class="bar"><span>'+M[i]+'</span><i style="width:'+(v/mx*100)+'%"></i><span class="num">'+(v?fU(v):'—')+' <small class="note">ac. '+fU(acc)+'</small></span></div>'}).join('');
+  const all=S.facturas.slice().sort((a,b)=>b.emi-a.emi);
+  $('tFac').innerHTML='<thead><tr><th>Nº</th><th>Emisión</th><th>Cliente</th><th>Cereal</th><th>Período</th><th class="num">Kilos</th><th class="num">Neto USD</th><th class="num">Total USD</th><th>Estado</th><th></th></tr></thead><tbody>'+
+   (all.length?all.map(f=>'<tr><td>'+esc(f.nro)+'</td><td>'+fmtDay(f.emi)+'</td><td>'+esc(f.cliente)+'</td><td>'+esc(f.cereal)+'</td><td>'+(f.desde?fmtDay(f.desde)+' – ':'hasta ')+fmtDay(f.corte)+'</td><td class="num">'+fK(f.kg)+'</td><td class="num">'+(f.hist?'—':fU(f.neto))+'</td><td class="num">'+(f.hist?'—':fU(f.total))+'</td><td>'+(f.anulada?'Anulada':f.hist?'Histórico':'Emitida')+'</td><td style="white-space:nowrap">'+
+     (f.hist?'':'<button data-a="s" data-id="'+f.id+'">Soporte</button> <button data-a="f" data-id="'+f.id+'">Proforma</button> <button data-a="p" data-id="'+f.id+'">Cotejo</button> ')+(f.anulada?'':'<button data-a="x" data-id="'+f.id+'">Anular</button>')+'</td></tr>').join(''):'<tr><td colspan="10">Todavía no registraste facturas.</td></tr>')+'</tbody>';
+  $('tFac').querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>accionFac(b.dataset.a,b.dataset.id));
+}
+$('sAnio').onchange=renderControl;
+async function accionFac(a,id){const f=S.facturas.find(x=>x.id===id);if(!f)return;
+  if(a==='s')return pdfSoporte(snapF(f));
+  if(a==='f')return pdfProforma(snapF(f));
+  if(a==='p'){if(!D.movs.length)return toast('Cargá el stock de sistema para rehacer el cotejo.');
+    const c=Object.assign(cfg(),{buqNombres:S.buqNombres||{},cliente:f.cliente,cereal:f.cereal,corte:f.corte,calc:f.calc,tarifa:f.tarifa,periodo:f.periodo,raz:f.raz});
+    const res=calcular(D.movs,D.buques,c,billedMap(S.facturas.filter(x=>x.id!==id),f.cli));res.cfg=c;return pdfCotejo(res,res.rows[res.desdeIdx]?.day,f)}
+  if(a==='x'){if(await ask('Anular factura '+f.nro,'<p>Lo que tenía esa factura vuelve a quedar pendiente de facturar.</p>','Anular')){f.anulada=true;save();recalc()}}
+}
+function snapF(f){return{cfg:{raz:f.raz,cuit:f.cuit,ivac:f.ivac,cereal:f.cereal,cliente:f.cliente,tarifa:f.tarifa,periodo:f.periodo,ivaPct:f.ivaPct,emi:f.emi,corte:f.corte},sop:f.sop.map(s=>({day:s[0],mov:s[1],kg:s[2],exit:s[3],dias:s[4],k:s[5]})),nro:f.nro}}
+function snapNow(){return{cfg:R.cfg,sop:soporte(),nro:''}}
+
+$('bReg').onclick=async()=>{if(!R||!R.items.length)return;const c=R.cfg;
+  const prev=S.facturas.filter(f=>f.cli===cliKey()&&!f.anulada&&!f.hist&&f.corte<c.corte).sort((a,b)=>b.corte-a.corte)[0];
+  const ok=await ask('Registrar factura','<p>'+esc(c.raz)+' · '+esc(c.cereal)+' · al '+fmtDay(c.corte)+'<br><b>'+fK(R.totKg)+' kg · USD '+fU(R.totUsd)+'</b> + I.V.A.</p><label>Número de factura<input id="dNro" placeholder="Ej.: 0003-00001234"></label><p class="note">Al registrarla, estos kilos quedan marcados como facturados y no vuelven a salir.</p>','Registrar');
+  if(!ok)return;const nro=($('dNro').value||'').trim()||('PF '+fmtDay(c.corte));
+  if(S.facturas.some(f=>!f.anulada&&f.nro===nro))return toast('Ya hay una factura con ese número.');
+  const neto=R.totUsd,iva=Math.round(neto*c.ivaPct)/100;
+  S.facturas.push({id:'f'+Date.now().toString(36),nro,cli:cliKey(),cliente:c.cliente,cereal:c.cereal,raz:c.raz,cuit:c.cuit,ivac:c.ivac,emi:c.emi,corte:c.corte,calc:c.calc,desde:prev?prev.corte+1:null,tarifa:c.tarifa,periodo:c.periodo,ivaPct:c.ivaPct,kg:R.totKg,neto,iva,total:Math.round((neto+iva)*100)/100,
+    items:R.items.map(i=>({l:i.l,a:i.a,b:i.b,k:i.k})),sop:soporte().map(s=>[s.day,s.mov,s.kg,s.exit,s.dias,s.k])});
+  save();toast('Factura '+nro+' registrada');recalc();
+};
+$('bHist').onclick=async()=>{const h=fromIso($('hFecha').value);if(h==null)return toast('Poné la fecha.');if(!D.movs.length)return toast('Primero cargá el stock de sistema.');
+  const c=cfg();c.corte=Math.max(c.corte,h);c.calc=Math.max(c.calc,h);
+  const res=calcular(D.movs,D.buques,c,billedMap(S.facturas,cliKey()));const its=res.items.filter(i=>i.p.lot.day+c.periodo*i.k<=h);
+  if(!its.length)return toast('No hay nada pendiente que haya cumplido hasta esa fecha.');
+  const kg=its.reduce((s,i)=>s+i.b-i.a,0);
+  if(!await ask('Marcar como facturado','<p>Se marcan como ya facturados <b>'+fK(kg)+' kg</b> que cumplieron hasta el '+fmtDay(h)+'.</p>','Marcar'))return;
+  S.facturas.push({id:'h'+Date.now().toString(36),nro:'Histórico al '+fmtDay(h),hist:true,cli:cliKey(),cliente:c.cliente,cereal:c.cereal,raz:c.raz,emi:h,corte:h,calc:h,kg,neto:0,iva:0,total:0,items:its.map(i=>({l:i.l,a:i.a,b:i.b,k:i.k})),sop:[]});
+  save();recalc();toast('Listo');
+};
+$('bBorrar').onclick=async()=>{
+  const ok=await ask('Borrar lo cargado','<p>Elegí qué querés borrar:</p><label style="flex-direction:row;display:flex;gap:10px;align-items:center;color:inherit;font-size:16px"><input type="checkbox" id="xA" checked style="width:22px;min-height:22px"> Stock y listado de buques cargados</label><label style="flex-direction:row;display:flex;gap:10px;align-items:center;color:inherit;font-size:16px;margin-top:8px"><input type="checkbox" id="xF" style="width:22px;min-height:22px"> Facturas registradas e histórico ('+S.facturas.length+')</label><label style="flex-direction:row;display:flex;gap:10px;align-items:center;color:inherit;font-size:16px;margin-top:8px"><input type="checkbox" id="xT" style="width:22px;min-height:22px"> Textos de transferencias y nombres de buques corregidos</label><p class="note">Se borra para todos los que usan la app. Si vas a borrar facturas, antes podés bajar un respaldo en Control de facturado.</p>','Borrar');
+  if(!ok)return;const a=$('xA').checked,f=$('xF').checked,t=$('xT').checked;
+  if(a){D={movs:[],buques:[],stockName:'',buqName:'',updS:D.updS,updB:D.updB};saveDatos()}
+  if(f)S.facturas=[];if(t){S.labels={};S.buqNombres={}}
+  if(f||t)save();delete $('pDesde').dataset.man;$('pDesde').value='';recalc();toast('Listo, borrado')};
+$('bBak').onclick=()=>bajar('respaldo_tyf_'+iso(today())+'.json',new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+$('bRes').onclick=()=>$('fRes').click();
+$('fRes').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.facturas))throw 0;
+  if(!await ask('Cargar respaldo','<p>Reemplaza las '+S.facturas.length+' facturas actuales por las '+x.facturas.length+' del respaldo.</p>','Cargar'))return;S=Object.assign({facturas:[],labels:{},clientes:{},ult:{}},x);save();loadCfg();recalc();toast('Respaldo cargado')}catch(err){toast('Ese archivo no es un respaldo válido.')}};
+
+// ---------- PDF ----------
+const {jsPDF}=window.jspdf||{};
+const SP=[29,111,184];
+function titulo(doc,txt,c,w){doc.addImage(LOGO_SP,'PNG',10,8,48,14.3);doc.setTextColor(...SP);doc.setFont('helvetica','bold');doc.setFontSize(14);
+  doc.text(txt,(w+58)/2,13,{align:'center'});doc.text(((c.cereal||'')+' '+(c.raz||c.cliente||'')).toUpperCase(),(w+58)/2,20,{align:'center'});doc.setTextColor(0)}
+function pdfCotejo(res,desde,fac){if(!jsPDF)return toast('No cargó la librería de PDF. Revisá la conexión.');
+  res=res||R;const c=res.cfg,P=c.periodo;const rows=plaRows(res,desde??(fromIso($('pDesde').value)??res.rows[res.desdeIdx]?.day));
+  const multi=rows.some(r=>r.t==='in'&&r.p.veces>1);
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});const W=297;titulo(doc,'CÁLCULO FACTURACIÓN TRANSILE Y FUMIGACIÓN',c,W);
+  const PAL=[[198,239,206],[178,235,242],[255,242,180],[226,214,245],[255,214,196]];const gi=new Map();let n=0;
+  const head=['FECHA','MOVIMIENTO','KILOS IN','KILOS OUT','SALDO','FECHA SALIDA O CÁLCULO','DÍAS CUMPLIDOS','CUMPLE '+P+' DÍAS'].concat(multi?['VECES']:[],['IMPORTE T. Y F. X '+P+' DÍAS\nU$ '+fU(c.tarifa)]);
+  const body=rows.map(r=>{if(r.t==='out')return[fmtDay(r.day,'mov'),r.mov,'',fK(r.kout)+' kg.',fK(r.saldo)+' kg.','','',''].concat(multi?['']:[],['']);
+    const p=r.p;return[fmtDay(r.day,'mov'),r.mov,fK(r.kin)+' kg.','',fK(r.saldo)+' kg.',fmtDay(p.exit),String(p.dias),fmtDay(p.lot.day+P)].concat(multi?[String(p.veces)]:[],['U$ '+fU(p.importe)])});
+  const iImp=head.length-1;
+  doc.autoTable({startY:26,head:[head],body,theme:'grid',margin:{left:8,right:8},styles:{fontSize:7,cellPadding:.9,lineColor:[150,150,150],lineWidth:.1},
+    headStyles:{fillColor:[255,255,255],textColor:0,fontStyle:'bold',halign:'center',valign:'middle',fontSize:6.8},
+    columnStyles:{0:{cellWidth:18},1:{cellWidth:62},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'},5:{halign:'center'},6:{halign:'center',cellWidth:16},7:{halign:'center'},[iImp]:{halign:'right'}},
+    didParseCell:d=>{if(d.section!=='body')return;const r=rows[d.row.index];
+      if(r.t==='out'){d.cell.styles.fontStyle='bold';if(d.column.index===3)d.cell.styles.textColor=[179,38,30];return}
+      const p=r.p;if(d.column.index===2){const key=p.out&&p.out.group?p.out.group:p.out||'stock';if(!gi.has(key))gi.set(key,n++);d.cell.styles.fillColor=key==='stock'?[235,235,235]:PAL[gi.get(key)%PAL.length]}
+      if(d.column.index===5)d.cell.styles.fillColor=p.out?[220,243,227]:[255,242,180];
+      if(d.column.index===6){d.cell.styles.fillColor=p.dias>=P?[255,224,178]:[253,227,225];d.cell.styles.textColor=p.dias>=P?[150,80,0]:[179,38,30]}
+      if(d.column.index===iImp&&p.importe>0){d.cell.styles.fillColor=[198,239,206];d.cell.styles.fontStyle='bold'}}});
+  let y=doc.lastAutoTable.finalY+6;const tot=res.items.reduce((s,i)=>s+(i.b-i.a)*c.tarifa/1000,0);
+  if(y>195){doc.addPage();y=20}doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('A facturar: U$ '+fU(tot),W-8,y,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.text('Al '+fmtDay(c.corte)+'. Stock en planta calculado al '+fmtDay(c.calc)+'. Asignación de salidas por PEPS (primero entrado, primero salido).',8,y);
+  pie(doc);bajar('PLANILLA COTEJO FC TRANSILE Y FUMIGACION '+(c.cereal||'')+' '+(c.cliente||'')+' AL '+ddmmyy(c.corte)+'.pdf',doc.output('blob'));
+}
+function pie(doc){const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(7);doc.setTextColor(120);doc.text('Página '+i+' de '+n,doc.internal.pageSize.getWidth()-8,doc.internal.pageSize.getHeight()-5,{align:'right'});doc.setTextColor(0)}}
+const ddmmyy=d=>{const t=new Date(d*864e5);return String(t.getUTCDate()).padStart(2,'0')+'-'+String(t.getUTCMonth()+1).padStart(2,'0')+'-'+String(t.getUTCFullYear()).slice(2)};
+function pdfSoporte(sn){if(!jsPDF)return toast('No cargó la librería de PDF.');sn=sn||snapNow();const c=sn.cfg,P=c.periodo,sop=sn.sop;const multi=sop.some(s=>s.k>1);
+  const doc=new jsPDF({unit:'mm',format:'a4'});const W=210;titulo(doc,'SOPORTE FACTURACIÓN TRANSILE Y FUMIGACIÓN',c,W);
+  const head=['FECHA','MOVIMIENTO','KILOS IN','FECHA SALIDA O CÁLCULO','DÍAS CUMPLIDOS A SALIDA O CÁLCULO','CUMPLE '+P+' DÍAS'].concat(multi?['COBRO']:[],['IMPORTE T. Y F. X '+P+' DÍAS\nU$ '+fU(c.tarifa)]);
+  const body=sop.map(s=>[fmtDay(s.day,'mov'),s.mov,fK(s.kg)+' kg.',fmtDay(s.exit),String(s.dias),fmtDay(s.day+P*s.k)].concat(multi?[s.k+'°']:[],['U$ '+fU(s.kg*c.tarifa/1000)]));
+  const tk=sop.reduce((s,x)=>s+x.kg,0),tu=sop.reduce((s,x)=>s+x.kg*c.tarifa/1000,0);const iImp=head.length-1;
+  const foot=['','TOTAL KG.',fK(tk)+' kg.','','',''].concat(multi?['']:[]);foot[foot.length-1]='TOTAL:';foot.push('U$ '+fU(tu));
+  doc.autoTable({startY:26,head:[head],body,foot:[foot],theme:'grid',margin:{left:10,right:10},styles:{fontSize:7.5,cellPadding:1,lineColor:[150,150,150],lineWidth:.1},
+    headStyles:{fillColor:[255,255,255],textColor:0,fontStyle:'bold',halign:'center',valign:'middle',fontSize:7},footStyles:{fillColor:[255,255,255],textColor:0,fontStyle:'bold'},
+    columnStyles:{0:{cellWidth:18},1:{cellWidth:42},2:{halign:'right',cellWidth:24,fillColor:[198,239,206]},3:{halign:'center',fillColor:[220,243,227]},4:{halign:'center',fillColor:[255,224,178]},5:{halign:'center'},[iImp]:{halign:'right'}},
+    didParseCell:d=>{if(d.section==='foot'&&(d.column.index===2||d.column.index===iImp))d.cell.styles.halign='right'}});
+  pie(doc);bajar('FC TRANSILE Y FUMIGACION '+(c.cereal||'')+' '+(c.cliente||'')+' AL '+ddmmyy(c.corte)+' SOPORTE.pdf',doc.output('blob'));
+}
+function proformaData(sn){const c=sn.cfg;const by={};for(const s of sn.sop)by[s.k]=(by[s.k]||0)+s.kg;
+  const lines=Object.keys(by).sort().map(k=>({txt:'Mercadería que cumplió '+c.periodo+' días '+(ORD[k]||('por '+k+'° vez'))+':',kg:by[k],imp:Math.round(by[k]*c.tarifa/1000*100)/100}));
+  const neto=Math.round(lines.reduce((s,l)=>s+l.imp,0)*100)/100,iva=Math.round(neto*c.ivaPct)/100;return{lines,neto,iva,total:Math.round((neto+iva)*100)/100}}
+function pdfProforma(sn){if(!jsPDF)return toast('No cargó la librería de PDF.');sn=sn||snapNow();const c=sn.cfg,pd=proformaData(sn);
+  const doc=new jsPDF({unit:'mm',format:'a4'});const L=18,R2=192;
+  doc.addImage(LOGO_PF,'PNG',L,12,16,19);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('PRO-FORMA FACTURA',105,16,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(fmtDay(c.emi),R2,22,{align:'right'});if(sn.nro)doc.text('Nº '+sn.nro,R2,27,{align:'right'});
+  doc.setFontSize(9.5);doc.text('Señor / es:',L,48);doc.text(c.raz||c.cliente||'',L+22,48);
+  doc.text('I.V.A.',L+12,66);doc.text(c.ivac||'',L+22,66);doc.text('C.U.I.T.:',130,66);doc.text(c.cuit||'',148,66);
+  doc.setLineWidth(.4);doc.line(L,72,R2,72);doc.setFont('helvetica','bold');doc.text('Concepto',L+2,79);doc.text('Kilos',137,79,{align:'center'});doc.text('Tarifa',156,79,{align:'center'});doc.text('Importe',R2-8,79,{align:'center'});
+  doc.line(L,82,R2,82);doc.setFont('helvetica','normal');doc.text('Servicio de Transiles y fumigación',L,88);let y=93;
+  for(const l of pd.lines){doc.text(l.txt,125,y,{align:'right'});doc.text(fK(l.kg),137,y,{align:'center'});doc.text('USD '+fU(c.tarifa),156,y,{align:'center'});doc.text('USD '+fU(l.imp),R2,y,{align:'right'});y+=6}
+  doc.text('Producto:',L,y+10);doc.text(cap(c.cereal),L+22,y+10);
+  doc.line(L,222,R2,222);const box=(lab,val,yy,b)=>{doc.setFont('helvetica','bold');doc.text(lab,150,yy,{align:'right'});if(val!=null){doc.setFont('helvetica','normal');doc.rect(153,yy-4,R2-153,5.6);doc.text(val,R2-2,yy,{align:'right'})}};
+  box('Subtotal','USD '+fU(pd.neto),232);box('Impuesto',null,242);box('Subtotal','USD '+fU(pd.neto),252);box('I.V.A. Insc.','USD '+fU(pd.iva),262);box('I.V.A. No Insc.',null,272);box('Total Factura','USD '+fU(pd.total),282);
+  doc.line(L,287,R2,287);
+  bajar('FC TRANSILE Y FUMIGACION '+(c.cereal||'')+' '+(c.cliente||'')+' AL '+ddmmyy(c.corte)+' PROFORMA.pdf',doc.output('blob'));
+}
+const cap=s=>{s=String(s||'').toLowerCase();return s.charAt(0).toUpperCase()+s.slice(1)};
+$('bPdfP').onclick=()=>pdfCotejo();$('bPdfS').onclick=()=>pdfSoporte();$('bPdfF').onclick=()=>pdfProforma();
+
+// ---------- Excel ----------
+function hdr(ws,r,vals){const row=ws.getRow(r);vals.forEach((v,i)=>{const c=row.getCell(i+1);c.value=v;c.font={bold:true,size:9};c.alignment={wrapText:true,horizontal:'center',vertical:'middle'};c.border=bd;c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE6F0FA'}}});row.height=42}
+const bd={top:{style:'thin',color:{argb:'FF999999'}},left:{style:'thin',color:{argb:'FF999999'}},bottom:{style:'thin',color:{argb:'FF999999'}},right:{style:'thin',color:{argb:'FF999999'}}};
+const xd=d=>new Date(d*864e5);const fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}});
+async function excel(){if(!window.ExcelJS)return toast('No cargó la librería de Excel.');if(!R)return;const c=R.cfg,P=c.periodo;
+  const wb=new ExcelJS.Workbook();const img=wb.addImage({base64:LOGO_SP,extension:'png'}),img2=wb.addImage({base64:LOGO_PF,extension:'png'});
+  const KG='#,##0 "kg."',US='"U$ "#,##0.00',DT='dd/mm/yyyy';
+  // cotejo
+  let ws=wb.addWorksheet('PLANILLA COTEJO AL '+ddmmyy(c.corte),{pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
+  ws.columns=[{width:11},{width:40},{width:14},{width:14},{width:15},{width:13},{width:11},{width:12},{width:16},{width:22}];
+  ws.addImage(img,{tl:{col:0,row:0},ext:{width:180,height:54}});ws.mergeCells('C1:J1');ws.getCell('C1').value='CÁLCULO FACTURACIÓN TRANSILE Y FUMIGACIÓN — '+(c.cereal+' '+c.raz).toUpperCase();ws.getCell('C1').font={bold:true,size:14,color:{argb:'FF1D6FB8'}};ws.getRow(1).height=44;
+  hdr(ws,2,['FECHA','MOVIMIENTO','KILOS IN','KILOS OUT','SALDO','FECHA SALIDA O CÁLCULO','DÍAS CUMPLIDOS','CUMPLE '+P+' DÍAS','IMPORTE T. Y F. X '+P+' DÍAS','OBS.']);
+  ws.getCell('H3').value='Tarifa';ws.getCell('I3').value=c.tarifa;ws.getCell('I3').numFmt=US;ws.getCell('I3').font={bold:true};
+  const rows=plaRows(R,fromIso($('pDesde').value)??R.rows[R.desdeIdx]?.day);let r=4;const first=r;
+  for(const x of rows){const row=ws.getRow(r);row.getCell(1).value=xd(x.day);row.getCell(1).numFmt=DT;row.getCell(2).value=x.mov;
+    row.getCell(5).value={formula:r===first?(x.t==='in'?'C'+r:'-D'+r):'E'+(r-1)+'+C'+r+'-D'+r,result:x.saldo};row.getCell(5).numFmt=KG;
+    if(x.t==='out'){row.getCell(4).value=x.kout;row.getCell(4).numFmt=KG;row.font={bold:true}}
+    else{const p=x.p;row.getCell(3).value=x.kin;row.getCell(3).numFmt=KG;row.getCell(6).value=xd(p.exit);row.getCell(6).numFmt=DT;
+      row.getCell(7).value={formula:'F'+r+'-A'+r,result:p.dias};row.getCell(8).value={formula:'A'+r+'+'+P,result:xd(p.lot.day+P)};row.getCell(8).numFmt=DT;
+      row.getCell(9).value=Math.round(p.importe*100)/100;row.getCell(9).numFmt=US;row.getCell(10).value=p.billedInfo.length?'Fact. '+p.billedInfo.join(', '):'';
+      row.getCell(7).fill=fill(p.dias>=P?'FFFFE0B2':'FFFDE3E1');if(p.importe>0){row.getCell(9).fill=fill('FFC6EFCE');row.getCell(9).font={bold:true}}if(!p.out)row.getCell(6).fill=fill('FFFFF2B4')}
+    for(let k=1;k<=10;k++)row.getCell(k).border=bd;r++}
+  ws.getCell('H'+(r+1)).value='A facturar:';ws.getCell('H'+(r+1)).font={bold:true};ws.getCell('I'+(r+1)).value={formula:'SUM(I'+first+':I'+(r-1)+')',result:R.totUsd};ws.getCell('I'+(r+1)).numFmt=US;ws.getCell('I'+(r+1)).font={bold:true};
+  ws.views=[{state:'frozen',ySplit:3}];
+  // soporte
+  const sop=soporte();ws=wb.addWorksheet('SOPORTE AL '+ddmmyy(c.corte),{pageSetup:{fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9}});
+  ws.columns=[{width:11},{width:26},{width:14},{width:13},{width:13},{width:12},{width:9},{width:16}];
+  ws.addImage(img,{tl:{col:0,row:0},ext:{width:180,height:54}});ws.mergeCells('C1:H1');ws.getCell('C1').value='SOPORTE FACTURACIÓN TRANSILE Y FUMIGACIÓN — '+(c.cereal+' '+c.raz).toUpperCase();ws.getCell('C1').font={bold:true,size:13,color:{argb:'FF1D6FB8'}};ws.getRow(1).height=44;
+  hdr(ws,2,['FECHA','MOVIMIENTO','KILOS IN','FECHA SALIDA O CÁLCULO','DÍAS CUMPLIDOS A SALIDA O CÁLCULO','CUMPLE '+P+' DÍAS','COBRO N°','IMPORTE T. Y F. X '+P+' DÍAS']);
+  ws.getCell('G3').value='Tarifa';ws.getCell('H3').value=c.tarifa;ws.getCell('H3').numFmt=US;r=4;
+  for(const s of sop){const row=ws.getRow(r);row.getCell(1).value=xd(s.day);row.getCell(1).numFmt=DT;row.getCell(2).value=s.mov;row.getCell(3).value=s.kg;row.getCell(3).numFmt=KG;row.getCell(3).fill=fill('FFC6EFCE');
+    row.getCell(4).value=xd(s.exit);row.getCell(4).numFmt=DT;row.getCell(5).value={formula:'D'+r+'-A'+r,result:s.dias};row.getCell(6).value={formula:'A'+r+'+'+P+'*G'+r,result:xd(s.day+P*s.k)};row.getCell(6).numFmt=DT;row.getCell(7).value=s.k;
+    row.getCell(8).value={formula:'IF(E'+r+'>='+P+'*G'+r+',C'+r+'*$H$3/1000,0)',result:Math.round(s.kg*c.tarifa/10)/100};row.getCell(8).numFmt=US;for(let k=1;k<=8;k++)row.getCell(k).border=bd;r++}
+  const tr=r;ws.getCell('B'+tr).value='TOTAL KG.';ws.getCell('C'+tr).value={formula:'SUM(C4:C'+(tr-1)+')',result:R.totKg};ws.getCell('C'+tr).numFmt=KG;ws.getCell('G'+tr).value='TOTAL:';ws.getCell('H'+tr).value={formula:'SUM(H4:H'+(tr-1)+')',result:R.totUsd};ws.getCell('H'+tr).numFmt=US;ws.getRow(tr).font={bold:true};
+  const sopName=ws.name;
+  // proforma
+  const pd=proformaData(snapNow());ws=wb.addWorksheet('PROFORMA AL '+ddmmyy(c.corte),{pageSetup:{fitToPage:true,fitToWidth:1,fitToHeight:1,paperSize:9}});
+  ws.columns=[{width:14},{width:22},{width:10},{width:16},{width:14},{width:12},{width:16}];
+  ws.addImage(img2,{tl:{col:0,row:0},ext:{width:60,height:71}});ws.getCell('C2').value='PRO-FORMA FACTURA';ws.getCell('C2').font={bold:true,size:12};ws.getCell('G2').value=xd(c.emi);ws.getCell('G2').numFmt=DT;
+  ws.getCell('A7').value='Señor / es:';ws.getCell('B7').value=c.raz;ws.getCell('A11').value='I.V.A.';ws.getCell('B11').value=c.ivac;ws.getCell('E11').value='C.U.I.T.:';ws.getCell('F11').value=c.cuit;
+  ['Concepto','','','','Kilos','Tarifa','Importe'].forEach((v,i)=>{const x=ws.getRow(14).getCell(i+1);x.value=v||null;x.font={bold:true};x.border={top:{style:'thin'},bottom:{style:'thin'}}});
+  ws.getCell('A16').value='Servicio de Transiles y fumigación';r=17;
+  const ks=[...new Set(sop.map(s=>s.k))].sort();
+  ks.forEach((k,j)=>{const row=ws.getRow(r+j);row.getCell(1).value=pd.lines[j].txt;row.getCell(5).value={formula:"SUMIF('"+sopName+"'!G4:G"+(tr-1)+","+k+",'"+sopName+"'!C4:C"+(tr-1)+")",result:pd.lines[j].kg};row.getCell(5).numFmt='#,##0';
+    row.getCell(6).value=c.tarifa;row.getCell(6).numFmt='"USD "#,##0.00';row.getCell(7).value={formula:'ROUND(E'+(r+j)+'*F'+(r+j)+'/1000,2)',result:pd.lines[j].imp};row.getCell(7).numFmt='"USD "#,##0.00'});
+  const le=r+Math.max(ks.length,1)-1;ws.getCell('A'+(le+3)).value='Producto:';ws.getCell('B'+(le+3)).value=cap(c.cereal);
+  const tot=[['Subtotal',{formula:'SUM(G17:G'+le+')',result:pd.neto}],['Impuesto',null],['Subtotal',{formula:'G45',result:pd.neto}],['I.V.A. Insc.',{formula:'ROUND(G49*'+c.ivaPct+'%,2)',result:pd.iva}],['I.V.A. No Insc.',null],['Total Factura',{formula:'G49+G51',result:pd.total}]];
+  tot.forEach((t,i)=>{const rr=45+i*2;ws.getCell('F'+rr).value=t[0];ws.getCell('F'+rr).font={bold:true};ws.getCell('F'+rr).alignment={horizontal:'right'};if(t[1]){ws.getCell('G'+rr).value=t[1];ws.getCell('G'+rr).numFmt='"USD "#,##0.00';ws.getCell('G'+rr).border=bd}});
+  const buf=await wb.xlsx.writeBuffer();bajar('FACTURACION TYF '+(c.cereal||'')+' '+(c.cliente||'')+' AL '+ddmmyy(c.corte)+'.xlsx',new Blob([buf]));
+}
+$('bXls').onclick=()=>excel().catch(e=>toast('No se pudo armar el Excel: '+e.message));
+$('bXlsC').onclick=async()=>{if(!window.ExcelJS)return toast('No cargó la librería de Excel.');const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet('CONTROL FACTURADO');
+  ws.columns=[{header:'Nº',width:18},{header:'Emisión',width:12},{header:'Año',width:7},{header:'Mes',width:6},{header:'Cliente',width:14},{header:'Cereal',width:10},{header:'Desde',width:12},{header:'Hasta (corte)',width:12},{header:'Kilos',width:14},{header:'Tarifa',width:9},{header:'Neto USD',width:14},{header:'IVA USD',width:12},{header:'Total USD',width:14},{header:'Estado',width:11},{header:'Acumulado año (neto)',width:18}];
+  ws.getRow(1).font={bold:true};const fs=S.facturas.filter(f=>!f.hist).sort((a,b)=>a.emi-b.emi);const acc={};
+  for(const f of fs){const y=new Date(f.emi*864e5).getUTCFullYear();if(!f.anulada)acc[y]=(acc[y]||0)+f.neto;
+    ws.addRow([f.nro,xd(f.emi),y,new Date(f.emi*864e5).getUTCMonth()+1,f.cliente,f.cereal,f.desde?xd(f.desde):null,xd(f.corte),f.kg,f.tarifa,f.neto,f.iva,f.total,f.anulada?'Anulada':'Emitida',acc[y]||0])}
+  ['B','G','H'].forEach(k=>ws.getColumn(k).numFmt=DT);ws.getColumn('I').numFmt='#,##0';['K','L','M','O'].forEach(k=>ws.getColumn(k).numFmt='#,##0.00');
+  const buf=await wb.xlsx.writeBuffer();bajar('CONTROL FACTURADO TYF '+iso(today())+'.xlsx',new Blob([buf]))};
+
+loadCfg();recalc();
+}
+</script>
+</body>
+</html>
