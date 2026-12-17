@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Facturación SPSA</title>
+<meta name="claude:search" content="Herramienta de facturación para una terminal de granos: arma proformas de descarga desde el listado de descargas brutas con la tarifa de cada exportador, edita y purga el soporte de fuera de estándar, pasa PDF a Excel y arma notas de crédito proforma de ingreso por venta de mercadería a partir de las notas de transferencia. Exporta a Excel con el formato de proforma y soporte. Encabezado negro, tarjetas blancas sobre gris cálido, pasos numerados y un acento amarillo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f9,#0d1626);--card:light-dark(#fff,#15213a);--ink:light-dark(#13233a,#e8eef7);--mute:light-dark(#5b6b82,#9aabc4);--soft:light-dark(#f5f8fc,#1b2944);--ln:light-dark(#dde5ef,#283a5a);--ln2:light-dark(#c6d2e2,#3a4d70);--y:#ffc83d;--ok:light-dark(#178a52,#6fdba0);--okb:light-dark(#e2f6ea,#123a28);--bad:light-dark(#c8341f,#ff8f7d);--badb:light-dark(#fde8e4,#40201b);--warn:light-dark(#a06200,#ffd270);--warnb:light-dark(#fff2d6,#3d300f);--sh:0 1px 2px rgba(19,35,58,.06),0 10px 28px -14px rgba(19,35,58,.28);--c:#1e6fd9;--cl:light-dark(#e3eefc,#17325a)}
+#v-descarga{--c:#1e6fd9;--cl:light-dark(#e3eefc,#17325a)}#v-fs{--c:#e0542c;--cl:light-dark(#fde8e0,#46241a)}#v-ventas{--c:#139a68;--cl:light-dark(#ddf4ea,#123d2e)}#v-almacenaje{--c:#7b4fd9;--cl:light-dark(#eee7fc,#2e2452)}#v-tarifas{--c:#0e96a6;--cl:light-dark(#dcf3f5,#123c43)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+input,select,button,textarea{font:inherit;font-size:16px;color:inherit}
+input,select{background:var(--card);border:1px solid var(--ln2);border-radius:8px;padding:9px 12px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid #ffc83d;outline-offset:2px}
+button{min-height:44px;padding:9px 16px;border:1px solid var(--ln2);background:var(--card);border-radius:8px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--c)}button.pri{background:var(--c);color:#fff;border-color:var(--c);box-shadow:0 6px 16px -8px var(--c)}button.pri:hover{filter:brightness(1.08)}
+button.sm{min-height:36px;padding:5px 12px;font-size:14px}button.ghost{border-color:transparent;background:transparent}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;border-bottom:1px solid var(--ln);text-align:left;vertical-align:middle}th{font-weight:600;color:var(--mute);font-size:13px}
+.num{text-align:right;font-variant-numeric:tabular-nums}.mute{color:var(--mute);font-size:14px}.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(115deg,#0a2f5c 0%,#124f97 55%,#1b78d0 100%);color:#fff;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;right:-60px;top:-80px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(255,200,61,.35),transparent 65%);pointer-events:none}
+.hd{max-width:1280px;margin:0 auto;padding:16px clamp(16px,4vw,40px) 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.mark{width:42px;height:42px;border-radius:12px;background:var(--y);box-shadow:0 6px 16px -6px rgba(0,0,0,.4);display:grid;place-items:center;flex:none}
+.hd h1{font-size:clamp(22px,3vw,28px);font-weight:800}.hd p{margin:0;color:#bcd3ef;font-size:14px}
+.hd .sp{flex:1}
+nav{max-width:1280px;margin:12px auto 0;padding:0 clamp(16px,4vw,40px);display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;display:grid;gap:1px;color:#e6eefa;text-decoration:none;position:relative;z-index:1;padding:12px 18px 14px;border-radius:10px 10px 0 0;font-weight:600;line-height:1.2}
+nav a small{font-weight:400;color:#a9c3e6;font-size:12px}
+nav a b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+nav a:hover{background:rgba(255,255,255,.12)}
+nav a[aria-current]{background:var(--bg);color:var(--ink);box-shadow:inset 0 4px 0 var(--t)}
+nav a[aria-current] small{color:var(--mute)}
+</style>
+<header>
+  <div class="hd">
+    <div class="mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#151514" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7M9 8h3"/></svg></div>
+    <div><h1>Facturación SPSA</h1><p>Proformas y soportes listos para Excel · tarifario cosecha 2026</p></div>
+  </div>
+  <nav id="nav">
+    <a href="#descarga" style="--t:#1e6fd9"><span><b style="background:#7cbcff"></b>Descarga</span><small>Listado de descargas brutas</small></a>
+    <a href="#fs" style="--t:#e0542c"><span><b style="background:#ff9a78"></b>Fuera de estándar</span><small>Editar, purgar, PDF a Excel</small></a>
+    <a href="#ventas" style="--t:#139a68"><span><b style="background:#4fe0ad"></b>IN por ventas</span><small>Desde la nota de transferencia</small></a>
+    <a href="#almacenaje" style="--t:#7b4fd9"><span><b style="background:#c1a8ff"></b>Almacenaje PI</span><small>Próximamente</small></a>
+    <a href="#tarifas" style="--t:#0e96a6"><span><b style="background:#5fe0ec"></b>Tarifario</span><small>Tarifas por exportador</small></a>
+  </nav>
+</header>
+
+<style>
+main{max-width:1280px;margin:0 auto;padding:24px clamp(16px,4vw,40px) 64px}
+.intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;margin-bottom:20px;padding:18px 20px;border-radius:18px;background:linear-gradient(120deg,var(--cl),var(--card) 75%);border:1px solid var(--ln)}
+.intro>div:first-child{display:flex;gap:16px;align-items:center}
+.ico{width:54px;height:54px;border-radius:16px;background:var(--c);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 10px 22px -10px var(--c)}
+.intro h2{font-size:clamp(26px,3.4vw,36px);font-weight:800}.intro p{margin:4px 0 0;color:var(--mute);max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+.steps{display:grid;gap:14px}
+.step{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:16px;display:grid;gap:12px;box-shadow:var(--sh)}
+.step>h3{display:flex;align-items:center;gap:10px;font-size:17px}
+.step>h3 i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--cl);color:var(--c);font-size:14px;font-weight:800;flex:none}
+.step.done>h3 i{background:var(--c);color:#fff}.step.done>h3 i::after{content:""}
+.step{border-top:3px solid var(--cl)}.step.done{border-top-color:var(--c)}
+.step>h3 span{margin-left:auto;font-weight:500;font-size:13px;color:var(--mute)}
+label{display:grid;gap:5px;font-size:13px;font-weight:600;color:var(--mute)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chipset{display:flex;flex-wrap:wrap;gap:6px}
+.chipset button{min-height:34px;padding:4px 12px;border-radius:99px;font-size:14px;font-weight:600}
+.chipset button{color:var(--c);border-color:color-mix(in srgb,var(--c) 40%,transparent);background:var(--card)}.chipset button.on{background:var(--c);color:#fff;border-color:var(--c)}
+.drop{border:2px dashed var(--ln2);border-radius:12px;padding:20px 16px;display:flex;gap:14px;align-items:center;cursor:pointer;background:var(--soft);transition:background .15s,border-color .15s}
+.drop{color:var(--c)}.drop b{color:var(--ink)}.drop:hover,.drop.on{border-color:var(--c);background:var(--cl)}
+.drop svg{flex:none}.drop b{display:block;font-size:16px;overflow-wrap:anywhere}.drop span{font-size:14px;color:var(--mute)}
+.drop.ok{border-style:solid;border-color:var(--ok);background:var(--okb)}
+details.map{border:1px solid var(--ln);border-radius:10px;padding:8px 12px;background:var(--soft)}
+details.map summary{cursor:pointer;font-size:14px;font-weight:600;min-height:28px;display:flex;align-items:center}
+details.map .row2{margin-top:8px}
+.actions{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px;box-shadow:var(--sh);display:flex;flex-wrap:wrap;gap:8px}
+.actions .pri{flex:1 1 140px}
+.files{display:grid;gap:6px}.file{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--ln);border-radius:10px;background:var(--soft);font-size:14px}
+.file>span{flex:1;overflow-wrap:anywhere}.file small{display:block;color:var(--mute);font-size:12px}
+.file .rm{min-height:34px;padding:4px 10px;font-size:13px;color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,transparent);background:var(--card)}.file .rm:hover{background:var(--badb);border-color:var(--bad)}
+.src{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--ln);white-space:nowrap}
+.tag.ok{background:var(--okb);color:var(--ok);border-color:transparent}.tag.bad{background:var(--badb);color:var(--bad);border-color:transparent}.tag.warn{background:var(--warnb);color:var(--warn);border-color:transparent}.tag.y{background:var(--c);color:#fff;border-color:transparent}
+.msg{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;font-size:14px;background:var(--soft)}
+.msg::before{content:"";width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none;background:var(--mute)}
+.msg.bad{background:var(--badb)}.msg.bad::before{background:var(--bad)}.msg.warn{background:var(--warnb)}.msg.warn::before{background:var(--warn)}.msg.ok{background:var(--okb)}.msg.ok::before{background:var(--ok)}
+.msgs{display:grid;gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--ln);border-left:4px solid var(--cl);border-radius:12px;padding:12px 14px;box-shadow:var(--sh)}
+.kpi:nth-child(2){border-left-color:color-mix(in srgb,var(--c) 35%,transparent)}.kpi:nth-child(3){border-left-color:color-mix(in srgb,var(--c) 60%,transparent)}
+.kpi span{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.kpi b{display:block;font-size:clamp(19px,2.1vw,24px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi.y{background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 70%,#081a33));border-color:transparent;color:#fff}.kpi.y span{color:rgba(255,255,255,.85)}
+.col{display:grid;gap:14px}
+.doc{background:var(--card);border:1px solid var(--ln);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
+.doc .top{height:8px;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 45%,#fff))}
+.doc .in{padding:clamp(16px,3vw,30px)}
+.doc .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:2px solid var(--c);margin-bottom:16px}
+.doc .dh h2{color:var(--c)}
+.doc .logo{height:36px;border-radius:4px;display:block;margin-bottom:10px}
+.doc .dh h2{font-size:clamp(20px,2.6vw,26px);font-weight:800;letter-spacing:-.01em}
+.doc .dh .mute{text-align:right}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 18px;margin-bottom:18px;font-size:15px}
+.kv>span:nth-child(odd){color:var(--mute)}
+.doc table td{font-size:15px}
+.doc tr.sum td{border:0;padding-top:4px;padding-bottom:4px}
+.doc tr.tot td{border-top:2px solid var(--c);background:var(--cl);border-bottom:0;font-weight:800;font-size:18px;padding-top:10px}
+.doc h3{font-size:16px;margin:26px 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.doc tbody tr:not(.sum):not(.tot):hover td{background:var(--soft)}
+.empty{display:grid;justify-items:center;gap:10px;text-align:center;color:var(--mute);padding:48px 16px}
+.empty b{color:var(--ink);font-size:18px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#13233a;color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:9;max-width:90vw;box-shadow:var(--sh);font-weight:600}
+</style>
+<main>
+
+<!-- ===================== DESCARGA ===================== -->
+<section id="v-descarga">
+  <div class="intro"><div><span class="ico" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></span><div><h2>Factura de descarga</h2><p>Soltá el listado de descargas brutas, elegí cliente y quincena, y bajás la proforma con su soporte de kilos por día.</p></div></div></div>
+  <div class="grid">
+    <div class="steps">
+      <div class="step" id="d-s1"><h3><i>1</i>Listado de descargas</h3>
+        <div class="drop" id="d-drop"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><div><b>Soltá el Excel acá</b><span>o tocá para buscarlo · fecha, producto y kilos</span></div></div>
+        <input type="file" id="d-file" accept=".xls,.xlsx,.csv" multiple class="hide">
+        <div class="files" id="d-files"></div>
+        <div id="d-map" class="hide"></div>
+      </div>
+      <div class="step" id="d-s2"><h3><i>2</i>Cliente y período</h3>
+        <label>Exportador<select id="d-exp"></select></label><div class="src" id="d-exsrc"></div>
+        <div class="row2">
+          <label>Producto<select id="d-grano"></select></label>
+          <label>Ingreso por<select id="d-tipo"><option value="inCam">Camiones</option><option value="inVag">Vagones</option></select></label>
+        </div>
+        <div class="chipset" id="d-quin"></div>
+        <div class="row2">
+          <label>Desde<input type="date" id="d-desde"></label>
+          <label>Hasta<input type="date" id="d-hasta"></label>
+        </div>
+      </div>
+      <div class="step" id="d-s3"><h3><i>3</i>Datos de la factura<span>se guardan por cliente</span></h3>
+        <div class="row2">
+          <label>Tarifa US$/t<input type="number" step="0.001" id="d-tarifa"></label>
+          <label>Régimen<input id="d-reg" value="P"></label>
+        </div>
+        <div class="src" id="d-src"></div>
+        <label>Nombre en la factura<input id="d-cli"></label>
+        <label>C.U.I.T.<input id="d-cuit" inputmode="numeric"></label>
+      </div>
+      <div class="actions"><button class="pri" id="d-xls">Descargar Excel</button><button class="pri" id="d-pdf">Ver y descargar PDF</button><button id="d-copy">Copiar total</button></div>
+    </div>
+    <div class="col">
+      <div class="kpis" id="d-kpis"></div>
+      <div class="msgs" id="d-msg"></div>
+      <div class="doc"><div class="top"></div><div class="in" id="d-paper"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FS ===================== -->
+<style>
+.fsgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px;margin-bottom:14px}
+@media(max-width:960px){.fsgrid{grid-template-columns:minmax(0,1fr)}}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 0;border-bottom:1px solid var(--ln);margin-bottom:6px}
+.tools .g{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tools .g>span{font-size:12px;font-weight:700;color:var(--mute);margin-right:2px}
+#fs-tab{min-width:1020px}
+#fs-tab td{padding:3px 4px}
+#fs-tab td:first-child{width:104px;padding-left:8px}
+#fs-tab input{min-height:36px;padding:4px 8px;font-size:14px;border-color:transparent;background:transparent;border-radius:6px}
+#fs-tab input:hover{border-color:var(--ln2)}#fs-tab input:focus{background:var(--card);border-color:var(--ink)}
+#fs-tab tr.dup td{background:var(--badb)}#fs-tab tr.multi td{background:var(--warnb)}
+#fs-tab input.bad{color:var(--bad);border-color:var(--bad);border-style:dashed}
+#fs-tab td:nth-child(2){width:130px}#fs-tab td:nth-child(4){width:150px}#fs-tab td:nth-child(5){width:200px}#fs-tab td:nth-child(8){width:96px}
+#fs-tab .x{min-height:32px;padding:0 9px;border-color:transparent;color:var(--mute)}#fs-tab .x:hover{color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:13px;color:var(--mute);margin-top:12px}
+.tots{margin-left:auto;max-width:420px;margin-top:10px}
+</style>
+<section id="v-fs" class="hide">
+  <div class="intro"><div><span class="ico" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20.5 20.5l-4.8-4.8M8.3 11.2l2 2 3.6-4"/></svg></span><div><h2>Fuera de estándar</h2><p>Cargá soportes en Excel o PDF, corregí lo que esté mal, sacá los repetidos y bajá el soporte con fórmulas.</p></div></div></div>
+  <div class="fsgrid">
+    <div class="step" id="f-s1"><h3><i>1</i>Archivos<span>Excel o PDF, varios a la vez</span></h3>
+      <div class="drop" id="f-drop"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><div><b>Soltá soportes o PDF acá</b><span>se suman a la tabla · el PDF también se puede bajar como Excel</span></div></div>
+      <input type="file" id="f-file" accept=".xls,.xlsx,.csv,.pdf" multiple class="hide">
+      <div id="f-pdfs" class="files"></div>
+    </div>
+    <div class="step" id="f-s2"><h3><i>2</i>Encabezado del soporte</h3>
+      <div class="fields">
+        <label>Cliente<select id="f-exp"></select></label>
+        <label>Nombre en la factura<input id="f-cli"></label>
+        <label>C.U.I.T.<input id="f-cuit" inputmode="numeric"></label>
+        <label>Régimen<input id="f-reg" value="P"></label>
+        <label>Producto<input id="f-prod" placeholder="TRIGO IP"></label>
+        <label>Precio por tonelada (pesos)<input type="number" step="0.01" id="f-precio"></label>
+      </div>
+      <div class="chipset" id="f-quin"></div>
+      <div class="fields">
+        <label>Desde<input type="date" id="f-desde"></label>
+        <label>Hasta<input type="date" id="f-hasta"></label>
+        <label style="grid-column:span 2">Período (texto)<input id="f-per"></label>
+      </div>
+    </div>
+  </div>
+  <div class="kpis" id="f-kpis" style="margin-bottom:14px"></div>
+  <div class="doc"><div class="top"></div><div class="in">
+    <div class="dh"><div><h2>Proforma y soporte FS</h2><div class="mute" id="f-count" style="text-align:left"></div></div><div class="btns"><button class="pri" id="f-pdf">Ver y descargar PDF</button><button class="pri" id="f-xls">Descargar Excel</button></div></div>
+    <div class="tools">
+      <div class="g"><span>Limpiar</span><button class="sm" id="f-purge">Purgar duplicados</button><button class="sm" id="f-one">Un rubro por CPE</button><button class="sm" id="f-norm">Normalizar rubros</button></div>
+      <div class="g"><span>Editar</span><button class="sm" id="f-add">+ Fila</button><button class="sm" id="f-sort">Ordenar por fecha</button><button class="sm" id="f-undo">↶ Deshacer</button><button class="sm ghost" id="f-clear">Vaciar</button></div>
+    </div>
+    <div id="f-rep" class="msgs"></div>
+    <div class="scroll"><table id="fs-tab"><thead><tr><th>Estado</th><th>Carta de porte</th><th>Cert. Cámara</th><th>Fecha</th><th>Rubro</th><th class="num">% rubro</th><th class="num">Rebaja</th><th class="num">Kilos</th><th class="num">Importe (pesos)</th><th></th></tr></thead><tbody></tbody></table></div>
+    <table class="tots"><tbody id="f-tot"></tbody></table>
+    <div class="legend"><span><span class="tag bad">Repetido</span> misma CPE y rubro</span><span><span class="tag warn">Varios rubros</span> misma CPE con más de un rubro</span><span><span class="tag warn">Revisar</span> dato que falta o no cierra (borde punteado)</span><span>Las descargas de fechas anteriores al período se aceptan (análisis tardíos)</span><span>Importe = kilos ÷ 1000 × rebaja ÷ 100 × precio</span></div>
+  </div></div>
+</section>
+
+<!-- ===================== VENTAS ===================== -->
+<style>
+.nc .ed{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;background:var(--soft);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:18px}
+.nc .ed label{font-size:12px}.nc .ed input,.nc .ed select{min-height:40px;padding:6px 10px}
+.nc td.num{white-space:nowrap}
+.nc .sig{font-weight:800;font-style:italic;border-top:2px solid var(--c);color:var(--c);padding-top:8px;margin-top:14px;letter-spacing:.02em}
+.firma-img{height:34px;max-width:90px;object-fit:contain;background:#fff;border-radius:6px;border:1px solid var(--ln);padding:2px}
+.letter .fimg{max-height:110px;max-width:240px;display:block;margin:28px 0 0 auto}
+.nota{border:1px solid var(--ln);border-radius:12px;margin-top:16px;background:var(--soft)}.nota summary{cursor:pointer;padding:12px 14px;font-weight:700;color:var(--c)}
+.letter{background:#fff;color:#111;margin:0 12px 12px;padding:28px clamp(16px,4vw,44px);border-radius:8px;font:15px/1.55 Calibri,Carlito,'Hanken Grotesk',sans-serif;box-shadow:var(--sh)}
+.letter .logo{height:44px}.letter .r{text-align:right}.letter .ind{text-indent:3.2em;text-align:justify}.letter .sello{font-size:11px;letter-spacing:.03em;margin-top:40px;color:#334}
+.nc .foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px}
+</style>
+<section id="v-ventas" class="hide">
+  <div class="intro"><div><span class="ico" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg></span><div><h2>IN por ventas</h2><p>Soltá el aviso de negocio y salen la factura pro-forma (IN sobre los kilos brutos con la tarifa del comprador) y la nota de transferencia (netos = brutos menos 1 por mil).</p></div></div></div>
+  <div class="grid">
+    <div class="steps">
+      <div class="step" id="v-s1"><h3><i>1</i>Avisos de negocio y notas</h3>
+        <div class="drop" id="v-drop"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><div><b>Soltá los avisos de negocio</b><span>Word o PDF · de cada aviso sale la factura y la nota</span></div></div>
+        <input type="file" id="v-file" accept=".pdf,.doc,.docx,.txt" multiple class="hide">
+        <div class="files" id="v-files"></div>
+        <button id="v-add">+ Cargar una venta a mano</button>
+      </div>
+      <div class="step" id="v-s2"><h3><i>2</i>Ajustes<span>valen para todas</span></h3>
+        <label>Tarifa a aplicar<select id="v-tipo"><option value="inCam">IN camiones</option><option value="inVag">IN vagones</option><option value="rec">Recargas</option></select></label>
+        <label>Firma al pie<input id="v-firma" placeholder="Nombre y apellido"></label>
+        <label>Formas de pago frecuentes<textarea id="v-fps" rows="3" style="background:var(--card);border:1px solid var(--ln2);border-radius:8px;padding:9px 12px;font:inherit;font-size:15px;resize:vertical"></textarea></label>
+        <div><div style="font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px">Firmas para la nota</div><div class="files" id="v-firmas"></div>
+          <input type="file" id="v-firmafile" accept="image/*" class="hide">
+          <p class="mute" style="margin:6px 0 0">Se guardan solo en esta computadora, no viajan con la app. Cada uno carga la suya.</p></div>
+        <p class="mute" style="margin:-6px 0 0">Una por renglón. La primera se usa cuando el aviso no trae forma de pago. Si el aviso la trae, manda la del aviso.</p>
+      </div>
+      <div class="actions"><button class="pri" id="v-pdfall">Ver facturas PDF</button><button class="pri" id="v-notall">Ver notas PDF</button><button class="pri" id="v-all">Facturas Excel</button><button class="ghost" id="v-clear">Vaciar</button></div>
+    </div>
+    <div class="col">
+      <div class="kpis" id="v-kpis"></div>
+      <div id="v-out" class="col"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ALMACENAJE ===================== -->
+<section id="v-almacenaje" class="hide">
+  <div class="intro"><div><span class="ico" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-7h10v7M7 17.5h10"/></svg></span><div><h2>Almacenaje pérdida de identidad</h2><p>Se arma con tu planilla de almacenajes: va a calcular por días libres, decirte qué listados de stock y con qué fechas subir, y contar días e importes.</p></div></div><span class="tag y">En preparación</span></div>
+  <div class="doc"><div class="top"></div><div class="in">
+    <div class="dh"><h2>Días libres y tarifas de almacenaje</h2><span class="mute">del tarifario</span></div>
+    <div class="scroll"><table><thead><tr><th>Exportador</th><th>Producto</th><th class="num">Días libres</th><th class="num">US$/t/día</th><th class="num">Espacio asignado (t)</th></tr></thead><tbody id="a-tab"></tbody></table></div>
+  </div></div>
+</section>
+
+<!-- ===================== TARIFAS ===================== -->
+<style>
+#t-tab input{min-height:34px;padding:3px 6px;font-size:14px;width:80px;text-align:right;border-radius:6px}
+#t-tab th,#t-tab td{white-space:nowrap;padding:4px 6px}
+#t-tab thead th{vertical-align:bottom;font-size:12px;white-space:normal;min-width:92px;color:var(--ink)}
+#t-tab thead th small{display:block;color:var(--mute);font-weight:500}
+#t-tab tbody th{position:sticky;left:0;background:var(--card);color:var(--ink);font-size:13px;z-index:1}
+#t-tab tr.hl td,#t-tab tr.hl th{background:var(--cl)}#t-tab thead th{border-bottom:2px solid var(--c)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:16px}
+.notes div{background:var(--soft);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;font-size:14px}
+.notes b{display:block;margin-bottom:4px}
+</style>
+<section id="v-tarifas" class="hide">
+  <div class="intro"><div><span class="ico" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.6"/></svg></span><div><h2>Tarifario SPSA Rosario 2026</h2><p>Lo usan todas las pestañas. Si cambiás un valor queda guardado en este navegador. Vacío = no aplica.</p></div></div>
+    <div class="btns"><button class="sm" id="t-xls">Exportar Excel</button><button class="sm ghost" id="t-reset">Volver al original</button></div></div>
+  <div class="chipset" id="t-filt" style="margin-bottom:12px"></div>
+  <div class="doc"><div class="top"></div><div class="in" style="padding:12px">
+    <div class="scroll"><table id="t-tab"></table></div>
+  </div></div>
+  <div class="notes">
+    <div><b>Parámetros AMAGGI</b>Toneladas en miles (sorgo no cambia): 0–200 US$4,00 · 200–300 US$3,70 · 300–400 US$3,50 · 400–500 US$3,20 · 500 o más US$3,10.</div>
+    <div><b>Habilitaciones</b>L a V 18–24 US$4.800 · L a S 00–06 y sáb. 12 h a dom./feriado US$5.600. Bunge soja US$2,00/t; Alea US$5.600 todas.</div>
+    <div><b>Otros</b>Agua potable US$15/t · uso de muelle US$0,37/día · playa de camiones en Pérez $20.000 · turnos agencias US$6.800 / US$7.600.</div>
+  </div>
+</section>
+</main>
+
+<style>
+#pv{position:fixed;inset:0;z-index:20;background:rgba(8,20,40,.62);display:flex;align-items:center;justify-content:center;padding:clamp(0px,2vw,24px)}
+#pv .box{background:var(--bg);width:min(980px,100%);height:100%;max-height:100%;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}
+#pv .bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--ln)}
+#pv .bar h3{font-size:16px;flex:1 1 220px;overflow-wrap:anywhere}#pv .bar h3 small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+#pv .bar .pri{background:#086db5;border-color:#086db5}
+#pv-pages{flex:1;overflow:auto;padding:16px 12px;display:grid;justify-items:center;gap:16px;align-content:start;background:light-dark(#dfe6ef,#0a1220)}
+#pv-pages canvas{background:#fff;box-shadow:0 6px 24px -8px rgba(0,0,0,.35);border-radius:3px;max-width:100%;height:auto}
+</style>
+<div id="pv" class="hide" role="dialog" aria-modal="true" aria-labelledby="pv-t"><div class="box">
+  <div class="bar"><h3><span id="pv-t"></span><small>Vista previa · <span id="pv-n"></span></small></h3>
+    <span class="btns"><span id="pv-extra" class="btns"></span><button class="pri" id="pv-dl">Descargar PDF</button><button class="ghost" id="pv-c">Volver</button><button class="ghost" id="pv-x" aria-label="Cerrar">✕</button></span></div>
+  <div id="pv-pages"></div></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+/* ---------- utilidades ---------- */
+const SP_LOGO='data:image/jpeg;base64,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';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('fspsa_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('fspsa_'+k,JSON.stringify(v))}catch(e){}}};
+const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+const fN=(n,d=0)=>(n==null||isNaN(n))?'':Number(n).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3200)};
+const DOCSVG='<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7M9 8h3"/></svg>';
+const EMPTY=(t,s)=>`<div class="empty">${DOCSVG}<b>${t}</b><span>${s}</span></div>`;
+const kpis=(el,arr)=>el.innerHTML=arr.map(([l,v,y])=>`<div class="kpi${y?' y':''}"><span>${l}</span><b>${v}</b></div>`).join('');
+const dropReset=z=>{if(z.dataset.t!=null){z.querySelector('b').textContent=z.dataset.t;z.querySelector('span').textContent=z.dataset.s}z.classList.remove('ok')};
+const dropOk=(z,t,s)=>{if(z.dataset.t==null){z.dataset.t=z.querySelector('b').textContent;z.dataset.s=z.querySelector('span').textContent}z.classList.add('ok');z.querySelector('b').textContent=t;z.querySelector('span').textContent=s};
+const MES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+const MON={JAN:1,ENE:1,FEB:2,MAR:3,APR:4,ABR:4,MAY:5,JUN:6,JUL:7,AUG:8,AGO:8,SEP:9,SET:9,OCT:10,NOV:11,DEC:12,DIC:12};
+const pad=n=>String(n).padStart(2,'0');
+const iso=(y,m,d)=>`${y}-${pad(m)}-${pad(d)}`;
+const today=()=>{const d=new Date();return iso(d.getFullYear(),d.getMonth()+1,d.getDate())};
+const dmy=s=>s?`${s.slice(8)}/${s.slice(5,7)}/${s.slice(0,4)}`:'';
+const serial=s=>{const [y,m,d]=s.split('-').map(Number);return (Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5};
+function parseDate(v){
+  if(v==null||v==='')return null;
+  if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5);return iso(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate())}
+  if(v instanceof Date)return iso(v.getFullYear(),v.getMonth()+1,v.getDate());
+  const s=String(v).trim();let m;
+  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return iso(+m[1],+m[2],+m[3]);
+  if(m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;let d=+m[1],mo=+m[2];if(mo>12&&d<=12)[d,mo]=[mo,d];return iso(y,mo,d)}
+  if(m=s.match(/^(\d{1,2})[\/\-. ]([A-Za-z]{3})[a-z]*[\/\-. ](\d{2,4})/)){const mo=MON[m[2].toUpperCase()];let y=+m[3];if(y<100)y+=2000;if(mo)return iso(y,mo,+m[1])}
+  return null;
+}
+function parseNum(v){
+  if(v==null||v==='')return null; if(typeof v==='number')return v;
+  let s=String(v).trim().replace(/[^\d.,\-]/g,''); if(!s)return null;
+  const c=s.lastIndexOf(','),p=s.lastIndexOf('.');
+  if(c>-1&&p>-1){s=c>p?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'')}
+  else if(c>-1){s=s.replace(',','.')}
+  else if(p>-1&&/^-?\d{1,3}(\.\d{3})+$/.test(s)){s=s.replace(/\./g,'')}
+  const n=parseFloat(s);return isNaN(n)?null:n;
+}
+const GRANOS=['TRIGO','MAIZ','SOJA','SORGO','GIRASOL','CEBADA'];
+const grano=s=>{const n=norm(s);return GRANOS.find(g=>n.includes(g))||n};
+function quincenas(el,from,to,cb){
+  const t=new Date();const opts=[];
+  for(let k=0;k<4;k++){const d=new Date(t.getFullYear(),t.getMonth()-Math.floor(k/2)-(t.getDate()<=15?0:0),1);const y=d.getFullYear(),m=d.getMonth()+1;
+    const last=new Date(y,m,0).getDate();opts.push(k%2==0?[`2° ${MES[m-1].slice(0,3).toLowerCase()}`,iso(y,m,16),iso(y,m,last)]:[`1° ${MES[m-1].slice(0,3).toLowerCase()}`,iso(y,m,1),iso(y,m,15)])}
+  opts.forEach(o=>o[0]=o[0].replace(/^(\d°) (\w+)/,(x,q,mm)=>`${q} ${mm}`));
+  el.innerHTML=opts.map((o,i)=>`<button data-i="${i}">${o[0]}</button>`).join('');
+  const mark=()=>[...el.children].forEach((b,i)=>b.classList.toggle('on',opts[i][1]==from.value&&opts[i][2]==to.value));
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=opts[b.dataset.i];from.value=o[1];to.value=o[2];mark();cb()};
+  [from,to].forEach(x=>x.addEventListener('change',mark));setTimeout(mark,0);el.mark=mark;
+}
+function periodoTxt(a,b){
+  if(!a||!b)return'';const [y,m,d]=a.split('-').map(Number),[y2,m2,d2]=b.split('-').map(Number);
+  const last=new Date(y2,m2,0).getDate();
+  if(y==y2&&m==m2&&d==1&&d2==15)return`1° QUINCENA ${MES[m-1]} ${y}`;
+  if(y==y2&&m==m2&&d==16&&d2==last)return`2° QUINCENA ${MES[m-1]} ${y}`;
+  if(y==y2&&m==m2&&d==1&&d2==last)return`${MES[m-1]} ${y}`;
+  return`${dmy(a)} AL ${dmy(b)}`;
+}
+function descTxt(a,b){
+  if(!a||!b)return'';const da=dmy(a),db=dmy(b);
+  if(a.slice(0,7)==b.slice(0,7))return`Descargas desde  ${da.slice(0,2)} al ${db}`;
+  return`Descargas desde  ${da} al ${db}`;
+}
+
+/* ---------- tarifario ---------- */
+const CONC=[['esp','Espacio asignado (t)'],['dl','Días libres'],['alm','Almacenaje US$/t/día'],['sec1','Secado 1° punto'],['sec2','Secado 2° punto'],['sec3','Secado 3° punto o +'],['secx','Servicio extra de secado'],['inCam','IN camiones'],['inVag','IN vagones'],['out','OUT embarques'],['rec','Recargas camiones/vagones'],['fumT','Fumigación por transile'],['fumP','Fumigación previo ingreso'],['zar','Zaranda'],['aire','Aire frío'],['merma','Merma volátil %'],['servC','Servicio a las cargas'],['prot','Determ. proteína'],['trans','Transiles'],['transP','Transiles pesando']];
+const _=null;
+const RAW=[
+ ['ADM','1125','TRIGO IP (Prot. y PH) 15',['TRIGO'],'','',[0,_,_,7.2,6.6,6.6,6.6,1,1,1,1.3,.25,4.1,6,4.5,.1,.4,_,1.2,_]],
+ ['ADM','1125','MAIZ PI 20',['MAIZ'],'','',[0,_,_,7.2,6.6,6.6,6.6,1,1,1,1.3,.25,4,6,4,.1,.4,_,1.2,_]],
+ ['AMAGGI','158514','MAÍZ PI / SOJA PI / TRIGO',['MAIZ','SOJA','TRIGO'],'2026-04-01','2027-03-31',[60000,90,.04,7.2,6.6,6.6,6.6,1.85,1.85,1.85,2.41,.3,4.1,6,4.5,.1,.4,_,1.5,2.8]],
+ ['AMAGGI','158514','SORGO PI 110',['SORGO'],'2026-04-01','2027-03-31',[60000,90,.04,7.2,6.6,6.6,6.6,2,2,2,2.6,.3,4.1,6,4.5,.1,.4,_,1.5,2.8]],
+ ['GEAR','45','SORGO PI 110',['SORGO'],'','',[0,20,.04,7.2,6.6,6.6,6.6,3,3,3,3.9,.3,4.1,6,4.5,.1,.4,_,1.2,_]],
+ ['COFCO','202081','MAÍZ 20 / TRIGO P.I. 10 / SOJA 230',['MAIZ','TRIGO','SOJA'],'','',[0,30,.035,7.2,6.6,6.6,6.6,2,2,2,2.6,_,4.1,6,4.5,.1,.4,_,1.45,_]],
+ ['COFCO','202081','SORGO P.I. 110',['SORGO'],'','',[0,0,.035,7.2,6.6,6.6,6.6,3.625,3.625,3.625,4.71,_,4.1,6,4.5,.1,.4,_,1.45,_]],
+ ['UAA','1798','SORGO P.I. 110',['SORGO'],'2026-03-01','2027-02-28',[0,15,.04,7.2,6.6,6.6,_,3,3,3,3.9,_,4.1,6,4.5,.1,.4,_,_,_]],
+ ['UAA','1798','MAIZ PI 20',['MAIZ'],'2026-03-01','2027-02-28',[0,15,.04,7.2,6.6,6.6,_,2.125,2.125,2.125,2.763,_,4.1,6,4.5,.1,.4,_,_,_]],
+ ['UAA','1798','TRIGO IP (Prot. y PH) 15',['TRIGO'],'2026-03-01','2027-02-28',[0,15,.04,7.2,6.6,6.6,_,2.775,2.775,2.125,3.608,_,4.1,6,4.5,.1,.4,.4,_,_]],
+ ['UAA','1798','GIRASOL A.E. 80',['GIRASOL'],'2026-03-01','2027-02-28',[40000,0,.04,_,_,_,_,4.5,4.5,4.5,5.85,_,0,0,0,1,.4,_,_,_]],
+ ['UAA','1798','SOJA PI 230',['SOJA'],'2026-03-01','2027-02-28',[0,30,.04,7.2,6.6,6.6,_,1.75,1.75,1.75,2.275,_,4.1,6,4.5,.1,.4,_,_,_]],
+ ['BUNGE','1091','SOJA IT 230 AE',['SOJA'],'2026-07-01','2026-08-31',[42000,45,.04,_,_,_,_,2,2,2,2,_,4.1,6,4.5,.1,_,_,_,_]],
+ ['BUNGE','1091','SORGO P.I. 110',['SORGO'],'2026-03-01','2026-12-31',[20000,15,.04,7.2,6.6,6.6,6.6,2.75,2.75,2.75,3.58,_,4.1,6,4.5,.1,.4,_,1.5,2.8]],
+ ['ALEA','3899','SORGO P.I. 110',['SORGO'],'','',[0,10,.03,7.2,6.6,6.6,6.6,3.625,3.625,3.625,4.71,_,4.1,6,4.5,.1,.4,_,1.5,2.8]],
+ ['ALEA','3899','MAIZ P.I. 20',['MAIZ'],'','',[0,10,.03,7.2,6.6,6.6,6.6,2.25,2.25,2.25,2.93,_,4.1,6,4.5,.1,.4,_,1.5,2.8]],
+ ['ALEA','3899','CEBADA FORRAJERA 36',['CEBADA'],'','',[0,10,.03,7.2,6.6,6.6,6.6,2.8,2.8,2.8,3.64,_,4.1,6,4.5,.1,.4,_,1.5,2.8]],
+ ['LDC','59','TRIGO P.I. 15 / MAIZ PI 20',['TRIGO','MAIZ'],'','',[0,15,.04,7.2,6.6,6.6,_,1.75,1.75,1.75,2.275,_,4.1,6,4.5,.1,.4,_,_,_]],
+];
+const EXP={ADM:{full:'ADM AGRO S.R.L.',fac:'ADM AGRO S.R.L.',k:['ADM']},AMAGGI:{full:'AMAGGI ARG. S.A.',fac:'AMAGGI',k:['AMAGGI']},GEAR:{full:'GEAR',fac:'GEAR',k:['GEAR']},COFCO:{full:'COFCO INT. ARG. S.A.',fac:'COFCO INT',cuit:'33-50673744-9',nota:'COFCO INTERNATIONAL S.A',k:['COFCO']},UAA:{full:'UNION AGRICOLA DE AVELLANEDA COOP. LTDA.',fac:'UNION AGRIC. DE AVELLANEDA COOP. LTDA.',cuit:'30-50191240-5',k:['UNION AGRIC','AVELLANEDA','UAA']},BUNGE:{full:'BUNGE ARG. S.A.',fac:'BUNGE ARG. S.A.',k:['BUNGE']},ALEA:{full:'ALEA Y CIA',fac:'ALEA Y CIA',k:['ALEA']},LDC:{full:'LDC',fac:'LDC',k:['LDC','DREYFUS','LOUIS DREYFUS']}};
+const TAR_DEF=RAW.map((r,i)=>{const o={id:i,exp:r[0],cod:r[1],prod:r[2],granos:r[3],vd:r[4],vh:r[5]};CONC.forEach(([k],j)=>o[k]=r[6][j]);return o});
+let TAR=LS.get('tar_v1',null)||JSON.parse(JSON.stringify(TAR_DEF));
+const CLI=LS.get('cli_v1',{}); // {exp:{fac,cuit}}, {"exp|grano":{reg}}
+const cliGet=(e,k)=>CLI[e]?.[k]??(EXP[e]?.[k]||'');
+const cliSet=(e,k,v)=>{(CLI[e]=CLI[e]||{})[k]=v;LS.set('cli_v1',CLI)};
+function tarifaDe(exp,gr,desde){
+  const cs=TAR.filter(t=>t.exp==exp&&t.granos.includes(gr));
+  if(!cs.length)return null;
+  const inV=cs.find(t=>!t.vd||!desde||(desde>=t.vd&&desde<=t.vh));
+  return inV||cs[0];
+}
+function expFind(t){const n=' '+norm(t).replace(/[^A-Z0-9]+/g,' ')+' ';
+  for(const [k,e] of Object.entries(EXP))for(const w of [...e.k,norm(e.full)]){const kw=norm(w).replace(/[^A-Z0-9]+/g,' ').trim();if(!kw)continue;if(kw.length<=4?n.includes(' '+kw+' '):n.includes(' '+kw))return k}return null}
+function expDe(name){const n=norm(name);for(const [k,e] of Object.entries(EXP))if(e.k.some(w=>n.includes(w))||n==norm(e.full))return k;return null}
+const expOpts=sel=>Object.entries(EXP).map(([k,e])=>`<option value="${k}"${k==sel?' selected':''}>${esc(e.full)}</option>`).join('');
+
+/* ---------- lectura de archivos ---------- */
+const readBuf=f=>new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsArrayBuffer(f)});
+async function readSheet(f){
+  const wb=XLSX.read(await readBuf(f),{type:'array',cellDates:false});
+  return wb.SheetNames.map(n=>({name:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})}));
+}
+function findHeader(rows,tests){
+  for(let i=0;i<Math.min(rows.length,40);i++){const r=rows[i].map(norm);const hit=tests.filter(t=>r.some(c=>t.test(c))).length;if(hit>=2)return i}
+  return -1;
+}
+function dropZone(zone,input,cb){
+  zone.onclick=()=>input.click();
+  zone.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();input.click()}};
+  zone.tabIndex=0;zone.setAttribute('role','button');
+  input.onchange=()=>{cb([...input.files]);input.value=''};
+  zone.ondragover=e=>{e.preventDefault();zone.classList.add('on')};
+  zone.ondragleave=()=>zone.classList.remove('on');
+  zone.ondrop=e=>{e.preventDefault();zone.classList.remove('on');cb([...e.dataTransfer.files])};
+}
+/* columnas: detecta y deja elegir */
+function mapper(box,rows,hdr,defs,onChange){
+  const head=rows[hdr].map((h,i)=>String(h||`Columna ${i+1}`));
+  const pick={};
+  defs.forEach(d=>{let i=head.findIndex(h=>d.re.test(norm(h)));pick[d.k]=i});
+  const draw=()=>{const op=box.querySelector('details')?.open;box.innerHTML=`<details class="map"${op?' open':''}><summary>Columnas: ${defs.filter(d=>pick[d.k]>=0).map(d=>esc(d.l)+' ← '+esc(head[pick[d.k]])).join(' · ')} · cambiar</summary><div class="row2">`+defs.map(d=>`<label>${d.l}<select data-k="${d.k}"><option value="-1">${d.opt?'(no tiene)':'—'}</option>${head.map((h,i)=>`<option value="${i}"${pick[d.k]==i?' selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('')+'</div></details>';
+    box.classList.remove('hide')};
+  draw();
+  box.onchange=e=>{const s=e.target.closest('select');if(!s)return;pick[s.dataset.k]=+s.value;draw();onChange(pick)};
+  return pick;
+}
+
+/* ---------- Excel: escritura con estilo ---------- */
+const B={top:{style:'thin'},bottom:{style:'thin'},left:{style:'thin'},right:{style:'thin'}};
+const ST={t:{font:{name:'Arial',sz:14,bold:true}},b:{font:{name:'Arial',sz:10,bold:true}},n:{font:{name:'Arial',sz:10}},h:{font:{name:'Arial',sz:10,bold:true},fill:{fgColor:{rgb:'D8D8D4'}},border:B,alignment:{horizontal:'center',vertical:'center',wrapText:true}},c:{font:{name:'Arial',sz:10},border:B},cb:{font:{name:'Arial',sz:10,bold:true},border:B},tot:{font:{name:'Arial',sz:11,bold:true},border:{top:{style:'medium'},bottom:{style:'medium'}}}};
+function mkSheet(cells,cols,merges){
+  const ws={};let mr=0,mc=0;
+  for(const [a,c] of Object.entries(cells)){const d=XLSX.utils.decode_cell(a);mr=Math.max(mr,d.r);mc=Math.max(mc,d.c);
+    const o={};if(c.f){o.f=c.f;o.t='n'}else if(typeof c.v=='number'){o.t='n';o.v=c.v}else{o.t='s';o.v=c.v??''}
+    if(c.z)o.z=c.z;o.s=Object.assign({},ST[c.s||'n']);if(c.z)o.s.numFmt=c.z;if(c.al)o.s.alignment={horizontal:c.al};ws[a]=o}
+  ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:mr,c:mc}});
+  if(cols)ws['!cols']=cols.map(w=>({wch:w}));if(merges)ws['!merges']=merges.map(m=>XLSX.utils.decode_range(m));
+  return ws;
+}
+const Z={k:'#,##0',t:'0.000',m:'#,##0.00',d:'dd/mm/yyyy',p:'0.0'};
+const qs=n=>`'${n.replace(/'/g,"''")}'`;
+/* proforma + soporte (descarga / ventas) */
+function buildProforma(wb,o,suf=''){
+  const sp='SOPORTE'+suf,pf='PROFORMA'+suf;
+  // soporte
+  const S={A1:{v:'Soporte factura proforma',s:'t'},F2:{f:'TODAY()',z:Z.d},A4:{v:'Cliente:',s:'b'},B4:{v:o.cli,s:'b'},A5:{v:'Período:',s:'b'},B5:{v:o.per}};
+  const hd=o.supCols;hd.forEach((h,i)=>S[XLSX.utils.encode_cell({r:6,c:i})]={v:h,s:'h'});
+  let r=9;const kc=hd.length-1,kL=XLSX.utils.encode_col(kc);const lines=[];
+  o.groups.forEach(g=>{const r0=r;g.rows.forEach(x=>{x.forEach((v,i)=>{const a=XLSX.utils.encode_cell({r,c:i});S[a]=i==0?{v:serial(v),z:Z.d,s:'c',al:'center'}:i==kc?{v,z:Z.k,s:'c'}:{v,s:'c'}});r++});
+    S[`${XLSX.utils.encode_col(kc-1)}${r+1}`]={v:o.groups.length>1?`TOTAL ${g.gr}`:'TOTAL',s:'cb'};S[`${kL}${r+1}`]={f:`SUM(${kL}${r0+1}:${kL}${r})`,z:Z.k,s:'cb'};
+    lines.push({...g,ref:`${qs(sp)}!${kL}${r+1}`});r+=o.groups.length>1?3:1});
+  wb.SheetNames.push(pf,sp);
+  // proforma
+  const P={A1:{v:'FACTURA PRO-FORMA',s:'t'},G2:{f:'TODAY()',z:Z.d},A7:{v:'Señor / es:',s:'b'},B7:{v:o.cli,s:'b'},A11:{v:'I.V.A.'},B11:{v:'Responsable Inscripto'},E11:{v:'C.U.I.T.'},F11:{v:o.cuit||''},
+    A14:{v:'Concepto',s:'h'},B14:{v:'',s:'h'},C14:{v:'',s:'h'},D14:{v:'',s:'h'},E14:{v:'Kilos',s:'h'},F14:{v:'Tarifa',s:'h'},G14:{v:'Importe',s:'h'}};
+  let pr=16;const first=pr;
+  lines.forEach(l=>{P['A'+pr]={v:l.concepto};P['E'+pr]={f:l.ref,z:Z.k};P['F'+pr]={v:l.tarifa,z:Z.t};P['G'+pr]={f:`E${pr}/1000*F${pr}`,z:Z.m};
+    P['A'+(pr+1)]={v:`Producto ${l.gr} `};P['A'+(pr+2)]={v:` Regimen: ${l.reg||''}`};pr+=4});
+  const sub=Math.max(45,pr+2);
+  P['F'+sub]={v:'Subtotal',s:'b'};P['G'+sub]={f:`SUM(G${first}:G${sub-1})`,z:Z.m,s:'b'};
+  P['F'+(sub+2)]={v:'I.V.A. Insc.'};P['G'+(sub+2)]={f:`G${sub}*21%`,z:Z.m};
+  P['F'+(sub+4)]={v:'Total Factura',s:'tot'};P['G'+(sub+4)]={f:`G${sub}+G${sub+2}`,z:Z.m,s:'tot'};
+  wb.Sheets[pf]=mkSheet(P,[34,10,10,6,16,10,16],['A1:G1']);
+  wb.Sheets[sp]=mkSheet(S,hd.length==3?[14,16,16]:[14,16,30,16],null);
+}
+async function saveWb(wb,name){
+  const data=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  saveBlob(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name);
+}
+const fname=s=>norm(s).replace(/[^A-Z0-9]+/g,'_').replace(/^_|_$/g,'');
+
+/* =========================================================
+   DESCARGA
+   ========================================================= */
+const D={rows:[],head:null,raw:null,pick:null};
+const dDefs=[{k:'fecha',l:'Fecha',re:/FECHA|^FEC/},{k:'prod',l:'Producto',re:/NOMPRO|PRODUCTO|CEREAL|GRANO|MERCADERIA/},{k:'kg',l:'Kilos',re:/^DES$|KILO|NETO|PESO|BRUTO|DESCAR|^KG/},{k:'exp',l:'Exportador',re:/EXPORT|CLIENTE|NOMEXP|RAZON|DEPOSITANTE/,opt:1}];
+$('#d-exp').innerHTML='<option value="">— Elegí el exportador —</option>'+expOpts(LS.get('d_exp','COFCO'));
+dropZone($('#d-drop'),$('#d-file'),async fs=>{
+  let all=[],txt=fs.map(f=>f.name.replace(/\.[^.]+$/,'')).join(' ');for(const f of fs){try{const sh=await readSheet(f);for(const s of sh){if(!s.rows.length)continue;let h=findHeader(s.rows,dDefs.map(d=>d.re));if(h<0)h=0;all.push({rows:s.rows,h});
+    txt+=' '+s.name+' '+s.rows.slice(0,h+1).flat().join(' ')}}catch(e){toast('No pude leer '+f.name)}}
+  if(!all.length)return;D.expTxt=txt;D.fresh=true;
+  // une todas las hojas con el mismo encabezado de la primera
+  const first=all[0];D.raw={rows:[first.rows[first.h],...all.flatMap(a=>a.rows.slice(a.h+1))],h:0};
+  D.pick=mapper($('#d-map'),D.raw.rows,0,dDefs,p=>{D.pick=p;dLoad()});dLoad();
+  D.files=fs.map(f=>f.name);dropOk($('#d-drop'),'Listado cargado','tocá o soltá otro archivo para reemplazarlo');dFiles();
+});
+function dFiles(){$('#d-files').innerHTML=D.raw?`<div class="file"><span>${esc((D.files||[]).join(', '))}<small>${D.rows.length} renglones leídos</small></span><button class="rm" id="d-unload" aria-label="Quitar listado">✕ Quitar</button></div>`:''}
+$('#d-files').addEventListener('click',e=>{if(!e.target.closest('#d-unload'))return;D.rows=[];D.raw=null;D.pick=null;D.files=[];D.expHow='';$('#d-exsrc').innerHTML='';
+  $('#d-map').innerHTML='';$('#d-map').classList.add('hide');$('#d-desde').value='';$('#d-hasta').value='';$('#d-quin').mark?.();dropReset($('#d-drop'));dFiles();fillGranos();dRender();toast('Listado quitado')});
+function dLoad(){
+  const p=D.pick;D.rows=[];
+  D.raw.rows.slice(1).forEach(r=>{const f=parseDate(r[p.fecha]),k=parseNum(r[p.kg]);if(!f||k==null)return;D.rows.push({f,gr:grano(r[p.prod]||''),kg:k,exp:p.exp>=0?r[p.exp]:''})});
+  // exportador: columna del listado, si no texto del archivo (nombre, hoja, títulos)
+  let ex=null;D.expHow='';
+  if(p.exp>=0){const c={};D.rows.forEach(r=>{const e=expFind(r.exp)||expDe(r.exp);if(e)c[e]=(c[e]||0)+1});const ks=Object.keys(c).sort((x,y)=>c[y]-c[x]);if(ks.length){ex=ks[0];D.expHow=ks.length>1?'varios':'columna'}}
+  if(!ex){ex=expFind(D.expTxt||'');if(ex)D.expHow='archivo'}
+  if(ex){$('#d-exp').value=ex}else if(D.fresh){D.expHow='no';$('#d-exp').value=''}
+  // en cada listado nuevo: producto y fechas del listado nuevo
+  if(D.fresh&&D.rows.length){const c={};D.rows.forEach(r=>c[r.gr]=(c[r.gr]||0)+r.kg);const g=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];
+    const fs=D.rows.map(r=>r.f).sort();$('#d-desde').value=fs[0];$('#d-hasta').value=fs[fs.length-1];$('#d-quin').mark?.();D.fresh=false;
+    const e=$('#d-exp').value;LS.set('d_exp',e);fillGranos(g);$('#d-cli').value=cliGet(e,'fac');$('#d-cuit').value=cliGet(e,'cuit');dTar();return}
+  dExp(true);
+}
+function fillGranos(sel){
+  const e=$('#d-exp').value;const fromTar=[...new Set(TAR.filter(t=>t.exp==e).flatMap(t=>t.granos))];
+  const fromRows=[...new Set(D.rows.map(r=>r.gr))];const all=[...new Set([...fromRows,...fromTar])];
+  sel=sel||$('#d-grano').value||fromRows[0]||fromTar[0];
+  $('#d-grano').innerHTML=all.map(g=>`<option${g==sel?' selected':''}>${g}</option>`).join('');
+}
+function dExp(keepGr){
+  const e=$('#d-exp').value;if(e)LS.set('d_exp',e);if(!keepGr||!$('#d-grano').value)fillGranos();else fillGranos($('#d-grano').value);
+  $('#d-cli').value=cliGet(e,'fac');$('#d-cuit').value=cliGet(e,'cuit');dTar();
+}
+function dTar(){
+  const e=$('#d-exp').value,g=$('#d-grano').value;const t=tarifaDe(e,g,$('#d-desde').value);
+  $('#d-tarifa').value=t?.[$('#d-tipo').value]??'';$('#d-reg').value=CLI[e+'|'+g]?.reg??'P';dRender();
+}
+function dCalc(){
+  const a=$('#d-desde').value,b=$('#d-hasta').value,g=$('#d-grano').value,e=$('#d-exp').value;
+  const hasExp=D.pick&&D.pick.exp>=0;
+  const rs=D.rows.filter(r=>r.gr==g&&(!a||r.f>=a)&&(!b||r.f<=b)&&(!hasExp||expDe(r.exp)==e));
+  const by={};rs.forEach(r=>by[r.f]=(by[r.f]||0)+r.kg);
+  const dias=Object.keys(by).sort().map(f=>[f,by[f]]);
+  const kg=dias.reduce((s,d)=>s+d[1],0),tar=parseNum($('#d-tarifa').value)||0,imp=kg/1000*tar;
+  const fuera=D.rows.filter(r=>r.gr==g&&((a&&r.f<a)||(b&&r.f>b))).length;
+  const sin=[];if(a&&b){for(let d=new Date(a+'T12:00');d<=new Date(b+'T12:00');d.setDate(d.getDate()+1)){const s=iso(d.getFullYear(),d.getMonth()+1,d.getDate());if(!by[s])sin.push(s)}}
+  return{a,b,g,e,dias,kg,tar,imp,iva:imp*.21,fuera,sin};
+}
+function dRender(){
+  const has=D.rows.length;$('#d-s1').classList.toggle('done',!!has);
+  if(!has){kpis($('#d-kpis'),[['Kilos','—'],['Tarifa','—'],['Subtotal','—'],['Total con IVA','—',1]]);$('#d-msg').innerHTML='';$('#d-src').innerHTML='';
+    $('#d-paper').innerHTML=EMPTY('Todavía no hay listado','Soltá el Excel de descargas brutas en el paso 1 y acá aparece la proforma con su soporte.');return}
+  if(!$('#d-exp').value){kpis($('#d-kpis'),[['Kilos','—'],['Tarifa','—'],['Subtotal','—'],['Total con IVA','—',1]]);$('#d-src').innerHTML='';
+    $('#d-exsrc').innerHTML=D.expHow=='no'?'<span class="tag bad">El listado no dice de qué exportador es</span>':'';
+    $('#d-msg').innerHTML='<div class="msg bad">El listado del sistema no trae el exportador. Elegilo en el paso 2 para traer la tarifa y armar la factura. Tip: si el nombre del archivo dice el exportador (por ejemplo «SG UAA.xls»), lo toma solo.</div>';
+    $('#d-paper').innerHTML=EMPTY('Falta elegir el exportador','Con el exportador elegido aparece la proforma armada.');$('#d-s2').classList.remove('done');return}
+  const c=dCalc();const t=tarifaDe(c.e,c.g,c.a);
+  $('#d-s2').classList.toggle('done',!!(c.a&&c.b&&c.dias.length));$('#d-s3').classList.toggle('done',c.tar>0&&!!$('#d-cli').value);
+  const m=[];
+  if(D.expHow=='varios')m.push(['warn','El listado tiene más de un exportador: se factura solo el elegido en el paso 2.']);
+  if(!t)m.push(['bad',`${esc(EXP[c.e].full)} no tiene tarifa para ${esc(c.g)} en el tarifario. Cargala a mano.`]);
+  else if(t.vd&&c.a&&(c.a<t.vd||c.a>t.vh))m.push(['bad',`El período está fuera de la vigencia de la tarifa (${dmy(t.vd)} al ${dmy(t.vh)}).`]);
+  if(!c.dias.length)m.push(['bad',`No hay descargas de ${esc(c.g)} en ese período.`]);
+  if(c.e=='AMAGGI'&&c.g!='SORGO')m.push(['warn','AMAGGI tiene parámetros por volumen (ver Tarifario). Revisá si corresponde otra tarifa.']);
+  if(c.sin.length&&c.dias.length)m.push(['warn',`Días sin descarga en el listado: ${c.sin.map(s=>s.slice(8)).join(', ')}.`]);
+  if(c.fuera)m.push(['',`${c.fuera} renglones de ${esc(c.g)} quedaron afuera del período.`]);
+  $('#d-msg').innerHTML=m.map(([k,x])=>`<div class="msg ${k}">${x}</div>`).join('');
+  $('#d-exsrc').innerHTML={columna:'<span class="tag ok">Leído del listado</span>',archivo:'<span class="tag ok">Leído del archivo</span>',varios:'<span class="tag warn">Varios en el listado</span>',no:'<span class="tag bad">No figura en el listado: confirmalo</span>',elegido:'<span class="tag">Elegido a mano</span>'}[D.expHow]||'';
+  const auto=t?.[$('#d-tipo').value];
+  $('#d-src').innerHTML=t?(auto!=null&&Math.abs(auto-c.tar)<1e-9?`<span class="tag ok">Del tarifario</span>`:`<span class="tag warn">Cambiada a mano</span>`)+` ${esc(t.prod)}${t.vd?` · vig. ${dmy(t.vd)} al ${dmy(t.vh)}`:''}`:`<span class="tag bad">Sin tarifa</span> cargala a mano`;
+  kpis($('#d-kpis'),[['Kilos · '+c.dias.length+' días',fN(c.kg)],['Tarifa US$/t',fN(c.tar,3)],['Subtotal US$',fN(c.imp,2)],['Total con IVA US$',fN(c.imp+c.iva,2),1]]);
+  $('#d-paper').innerHTML=`<div class="dh"><div><img class="logo" src="${SP_LOGO}" alt="Servicios Portuarios S.A."><h2>Factura pro-forma</h2><div class="mute" style="text-align:left">${esc(periodoTxt(c.a,c.b))}</div></div><div class="mute">Fecha<br><b style="color:var(--ink)">${dmy(today())}</b></div></div>
+  <div class="kv"><span>Señor / es</span><b>${esc($('#d-cli').value)||'—'}</b><span>I.V.A.</span><span>Responsable Inscripto</span><span>C.U.I.T.</span><span>${esc($('#d-cuit').value)||'—'}</span></div>
+  <div class="scroll"><table><thead><tr><th>Concepto</th><th class="num">Kilos</th><th class="num">Tarifa</th><th class="num">Importe US$</th></tr></thead>
+  <tbody><tr><td><b>${esc(descTxt(c.a,c.b))}</b><br><span class="mute">Producto ${esc(c.g)} · Régimen: ${esc($('#d-reg').value)}</span></td><td class="num">${fN(c.kg)}</td><td class="num">${fN(c.tar,3)}</td><td class="num">${fN(c.imp,2)}</td></tr>
+  <tr class="sum"><td colspan="3" class="num mute">Subtotal</td><td class="num">${fN(c.imp,2)}</td></tr><tr class="sum"><td colspan="3" class="num mute">I.V.A. Insc. 21%</td><td class="num">${fN(c.iva,2)}</td></tr>
+  <tr class="tot"><td colspan="3" class="num">Total factura</td><td class="num">${fN(c.imp+c.iva,2)}</td></tr></tbody></table></div>
+  <h3>Soporte · kilos por día<span class="mute">${c.dias.length} días</span></h3>
+  <div class="scroll"><table><thead><tr><th>Fecha</th><th>Producto</th><th class="num">Kilos</th></tr></thead><tbody>
+  ${c.dias.map(d=>`<tr><td>${dmy(d[0])}</td><td>${esc(c.g)}</td><td class="num">${fN(d[1])}</td></tr>`).join('')}
+  <tr class="tot"><td></td><td>TOTAL</td><td class="num">${fN(c.kg)}</td></tr></tbody></table></div>`;
+}
+['#d-desde','#d-hasta','#d-tarifa','#d-reg','#d-cli','#d-cuit'].forEach(s=>$(s).addEventListener('input',()=>{const e=$('#d-exp').value;
+  if(s=='#d-cli')cliSet(e,'fac',$(s).value);if(s=='#d-cuit')cliSet(e,'cuit',$(s).value);if(s=='#d-reg')cliSet(e+'|'+$('#d-grano').value,'reg',$(s).value);dRender()}));
+$('#d-desde').addEventListener('change',dTar);
+$('#d-exp').onchange=()=>{if(D.expHow=='no')D.expHow='elegido';dExp(false)};$('#d-grano').onchange=dTar;$('#d-tipo').onchange=dTar;
+quincenas($('#d-quin'),$('#d-desde'),$('#d-hasta'),dTar);
+$('#d-xls').onclick=()=>{if(!D.rows.length)return toast('Primero cargá el listado');if(!$('#d-exp').value)return toast('Elegí el exportador');const c=dCalc();if(!c.dias.length)return toast('No hay kilos para ese producto y período');
+  const wb=XLSX.utils.book_new();
+  buildProforma(wb,{cli:$('#d-cli').value,cuit:$('#d-cuit').value,per:periodoTxt(c.a,c.b),supCols:['Fecha','Producto','Kilos'],
+    groups:[{gr:c.g,tarifa:c.tar,reg:$('#d-reg').value,concepto:descTxt(c.a,c.b),rows:c.dias.map(d=>[d[0],c.g[0]+c.g.slice(1).toLowerCase(),d[1]])}]});
+  saveWb(wb,`FACT_DESCARGA_${c.g}_${fname($('#d-cli').value)}_${c.a.slice(8)}-${c.b.slice(8)}_${c.b.slice(5,7)}_${c.b.slice(0,4)}.xlsx`)};
+$('#d-copy').onclick=async()=>{const c=dCalc();try{await navigator.clipboard.writeText(fN(c.imp+c.iva,2));toast('Total copiado')}catch(e){toast('No se pudo copiar')}};
+
+/* =========================================================
+   FUERA DE ESTÁNDAR
+   ========================================================= */
+const RUB=[[/MAT.{0,6}(EX|EXT|EXR|ESTR)/,'MATERIAS EXTRAÑAS'],[/PESO.*HEC|^P\.?\s?H\.?$|^PH$/,'PESO HECTOLÍTRICO'],[/HUMED/,'HUMEDAD'],[/QUEBR/,'GRANOS QUEBRADOS'],[/DAN|DAÑ/,'GRANOS DAÑADOS'],[/ARDID/,'GRANOS ARDIDOS'],[/VERDE/,'GRANOS VERDES'],[/PANZA/,'PANZA BLANCA'],[/PROTE/,'PROTEÍNA'],[/CHAMIZ/,'CHAMIZO'],[/NEGR/,'GRANOS NEGROS'],[/OLOR/,'OLOR'],[/INSEC|ISOC|GORGOJ/,'INSECTOS'],[/CORNEZ/,'CORNEZUELO'],[/PICAD/,'GRANOS PICADOS'],[/CUERPOS/,'CUERPOS EXTRAÑOS'],[/TIERRA/,'TIERRA']];
+const rubN=s=>{const n=norm(s);for(const [re,v] of RUB)if(re.test(n))return v;return n};
+const kgNumG=t=>/^[1-9]\d{0,2}([.,]\d{3})+([.,]\d{1,2})?$/.test(t)?parseNum(t.replace(/[.,](\d{3})(?=[.,]|$)/g,'$1')):parseNum(t);
+const cpeK=s=>String(s??'').replace(/\D/g,'');
+let PDFS=[];let FS=LS.get('fs_rows',[]);let FH=LS.get('fs_head',{exp:'AMAGGI'});const UNDO=[];
+const fSave=()=>{LS.set('fs_rows',FS);LS.set('fs_head',FH)};
+const snap=()=>{UNDO.push(JSON.stringify(FS));if(UNDO.length>40)UNDO.shift()};
+$('#f-exp').innerHTML=expOpts(FH.exp);
+['cli','prod','precio','desde','hasta','per'].forEach(k=>{if(FH[k]!=null)$('#f-'+k).value=FH[k]});
+if(!FH.cli)$('#f-cli').value=cliGet($('#f-exp').value,'fac');
+const fDefs=[{k:'cpe',re:/CARTA|CPE|PORTE|^C\.?P\.?$/},{k:'cert',re:/CERTIF|CAMARA/},{k:'fecha',re:/FECHA/},{k:'rubro',re:/RUBRO|ANALISIS|CONCEPTO/},{k:'pct',re:/PORCENT|^%|VALOR|RESULT/},{k:'reb',re:/^REBAJA|MERMA|BONIF/},{k:'kg',re:/KILO|NETO|^KG|DESCARGAD/}];
+let FEXP=null;
+function fSetExp(e,cli,fn){if(!e)return;if(FEXP&&FEXP!=e&&FS.length)rep(`Ojo: ${esc(fn)} es de ${esc(EXP[e].full)} y la tabla ya tiene renglones de ${esc(EXP[FEXP].full)}.`);
+  FEXP=e;$('#f-exp').value=e;$('#f-cli').value=cliGet(e,'fac');$('#f-cuit').value=cliGet(e,'cuit');fHead()}
+async function fImport(files){
+  snap();let n=0;const pdfs=PDFS;if(!FS.length)FEXP=null;
+  for(const f of files){
+    try{
+      if(/\.pdf$/i.test(f.name)){const r=await pdfRead(f);PDFS=PDFS.filter(p=>p.name!=f.name);PDFS.push(r);const h=r.hd;fSetExp(h.exp,h.cli,f.name);if(h.cuit&&h.exp){cliSet(h.exp,'cuit',h.cuit);$('#f-cuit').value=h.cuit}if(h.reg)$('#f-reg').value=h.reg;if(h.desde&&h.hasta){$('#f-desde').value=h.desde;$('#f-hasta').value=h.hasta;$('#f-quin').mark?.();fPer()}if(h.prod&&!$('#f-prod').value)$('#f-prod').value=h.prod;if(h.per&&!$('#f-per').value)$('#f-per').value=h.per;if(h.precio&&!$('#f-precio').value)$('#f-precio').value=kgNumG(h.precio);n+=r.rows.length;FS.push(...r.rows);continue}
+      const sh=await readSheet(f);
+      for(const s of sh){const rows=s.rows;if(!rows.length)continue;const h=findHeader(rows,fDefs.map(d=>d.re));if(h<0)continue;
+        const head=rows[h].map(norm);const col={};fDefs.forEach(d=>col[d.k]=head.findIndex(x=>d.re.test(x)));
+        if(col.reb>=0&&col.pct==col.reb)col.pct=-1;
+        // encabezado del soporte (cliente, producto, período, precio)
+        {let cl=null;for(let i=0;i<h;i++)rows[i].forEach((c,j)=>{if(norm(c).startsWith('CLIENTE')&&rows[i][j+1])cl=String(rows[i][j+1])});
+         fSetExp((cl&&(expFind(cl)||expDe(cl)))||expFind(rows.slice(0,h).flat().join(' ')+' '+s.name)||expFind(f.name.replace(/\.[^.]+$/,'')),cl,f.name)}
+        for(let i=0;i<h;i++){rows[i].forEach((c,j)=>{const t=norm(c),v=rows[i][j+1];if(v===''||v==null)return;
+          if(t.startsWith('PRODUCTO'))$('#f-prod').value=v;if(t.startsWith('PERIODO'))$('#f-per').value=v;if(t.startsWith('PRECIO'))$('#f-precio').value=parseNum(v)})}
+        for(const r of rows.slice(h+1)){const cpe=cpeK(r[col.cpe]);const kg=parseNum(r[col.kg]);
+          if(!cpe&&!kg)continue;if(/SUBTOTAL|TOTAL|IVA/.test(norm(r.join(' '))))continue;
+          FS.push({cpe:String(r[col.cpe]??'').trim(),cert:col.cert>=0?String(r[col.cert]??'').trim():'',f:parseDate(r[col.fecha])||'',rub:col.rubro>=0?String(r[col.rubro]??'').trim():'',pct:col.pct>=0?parseNum(r[col.pct]):null,reb:col.reb>=0?parseNum(r[col.reb]):null,kg,src:f.name});n++}
+      }
+    }catch(e){console.error(e);toast('No pude leer '+f.name)}
+  }
+  fHead();fRender();toast(`${n} renglones importados`);
+  dropOk($('#f-drop'),'Archivos cargados','soltá más si querés: se suman a la tabla');
+}
+function fFiles(){
+  const by={};FS.forEach(r=>{if(r.src)by[r.src]=(by[r.src]||0)+1});const names=[...new Set([...Object.keys(by),...PDFS.map(p=>p.name)])];
+  $('#f-pdfs').innerHTML=names.map(nm=>{const p=PDFS.find(x=>x.name==nm);return`<div class="file"><span>${esc(nm)}<small>${by[nm]||0} renglones en la tabla</small></span>${p?`<button class="sm" data-p="${esc(nm)}">Bajar como Excel</button>`:''}<button class="rm" data-rm="${esc(nm)}" aria-label="Quitar ${esc(nm)}">✕ Quitar</button></div>`}).join('');
+  if(!names.length)dropReset($('#f-drop'));
+}
+$('#f-pdfs').addEventListener('click',e=>{const rm=e.target.closest('[data-rm]'),pb=e.target.closest('[data-p]');
+  if(rm){const nm=rm.dataset.rm;snap();const n0=FS.length;FS=FS.filter(r=>r.src!=nm);PDFS=PDFS.filter(p=>p.name!=nm);fSave();fRender();rep(`Quité ${esc(nm)} (${n0-FS.length} renglones). Deshacer lo vuelve a poner.`,1)}
+  if(pb){const p=PDFS.find(x=>x.name==pb.dataset.p);if(!p)return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(p.cells),'PDF');
+    if(p.rows.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Carta de porte','Cert. Cámara','Fecha','Rubro','% rubro','Rebaja','Kilos'],...p.rows.map(r=>[r.cpe,r.cert,r.f?dmy(r.f):'',r.rub,r.pct,r.reb,r.kg])]),'Renglones FS');
+    saveWb(wb,p.name.replace(/\.pdf$/i,'')+'.xlsx')}});
+async function pdfRead(f){
+  if(!window.pdfjsLib)throw new Error('pdf.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const doc=await pdfjsLib.getDocument({verbosity:0,data:new Uint8Array(await readBuf(f))}).promise;const lines=[];
+  for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();const items=tc.items.filter(i=>i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width}));
+    items.sort((a,b)=>b.y-a.y||a.x-b.x);let cur=null;
+    for(const it of items){if(!cur||Math.abs(cur.y-it.y)>3){cur={y:it.y,it:[]};lines.push(cur)}cur.it.push(it)}}
+  lines.forEach(l=>l.it.sort((a,b)=>a.x-b.x));
+  const cells=lines.map(l=>{const out=[];let last=null;for(const it of l.it){if(last&&it.x-(last.x+last.w)<4)out[out.length-1]+=(it.x-(last.x+last.w)>1?' ':'')+it.s;else out.push(it.s);last=it}return out.map(c=>{const t=c.trim();const n=/^[\d.,\-]+$/.test(t)&&!/^\d{1,2}[\/\-]\d/.test(t)&&t.replace(/\D/g,'').length<11?kgNumG(t):null;return n??t})});
+  const raw=lines.map(l=>l.it.map(i=>i.s.trim()).join(' '));
+  const us=raw.some(t=>[...t.matchAll(/\b(\d{1,2})\/(\d{1,2})\/\d{2,4}\b/g)].some(x=>+x[2]>12));
+  const pd=f=>{if(!f)return'';if(us){const [a,b,c]=f.split('/');f=b+'/'+a+'/'+c}return parseDate(f)||''};
+  const rows=[];const kgNum=t=>/^\d{1,3}([.,]\d{3})+$/.test(t)?+t.replace(/[.,]/g,''):parseNum(t);
+  const all=lines.map(l=>l.it.map(i=>i.s).join(' ')).join('\n');const hv=re=>(all.match(re)||[])[1]?.trim();
+  const hd={cli:hv(/CLIENTE:?\s*(.+?)(?:\s{2,}|PRODUCTO|\n|$)/i),prod:hv(/PRODUCTO:?\s*(.+?)(?:\s{2,}|\n|$)/i),per:hv(/PER[IÍ]ODO:?\s*(.+?)(?:\s{2,}|PRECIO|\n|$)/i),precio:hv(/PRECIO:?\s*\$?\s*([\d.,]+)/i)};
+  let mm;if(mm=all.match(/PRECIO TOMADO PARA\s+([A-Za-zÁ-ú]+)\s*:?\s*([\d.,]+)/i)){hd.prod=hd.prod||mm[1];hd.precio=mm[2]}
+  if(hd.per&&!/[A-Z]{3,}|\d{1,2}\/\d{1,2}/i.test(hd.per))hd.per=null;
+  if(mm=all.match(/PER[IÍ]ODO[\s\S]{0,60}?(\d{1,2}\/\d{1,2}\/\d{4})\s*(?:\/|AL|-)?\s*(\d{1,2}\/\d{1,2}\/\d{4})/i)){hd.desde=parseDate(mm[1]);hd.hasta=parseDate(mm[2]);hd.per=null}
+  if(mm=all.match(/Producto\s*:\s*([A-Za-zÁ-ú]+)/))hd.prod=mm[1];
+  if(mm=all.match(/R[eé]gimen\s*:\s*([A-Za-z]+)/i))hd.reg=mm[1];
+  if(mm=all.match(/Responsable Inscripto\s+(\d{2}-?\d{8}-?\d)/i))hd.cuit=mm[1].replace(/\D/g,'').replace(/^(\d{2})(\d{8})(\d)$/,'$1-$2-$3');
+  if(hd.prod&&/^(sorgo|trigo|maiz|maíz|soja|girasol|cebada)$/i.test(hd.prod))hd.prod=hd.prod.toUpperCase();
+  hd.exp=(hd.cli&&(expFind(hd.cli)||expDe(hd.cli)))||expFind(all)||expFind(f.name.replace(/\.[^.]+$/,''));
+  // 1) columnas por posición: busca la fila de títulos y ubica cada dato bajo su título
+  const HD=[['cpe',/CARTA|PORTE|^C\.?P\.?E?\.?$/],['cert',/CERTIF|CAMARA|^CERT/],['f',/FECHA/],['rub',/RUBRO|ANALISIS/],['pct',/PORC|^%$|VALOR|RESULTADO/],['reb',/REBAJA|MERMA|BONIF/],['kg',/KILO|NETO|^KG/],['imp',/IMPORTE|^TOTAL/]];
+  let anc=null,hI=-1;const cpeRe0=/\b\d{11,14}\b/;
+  for(let i=0;i<lines.length&&!anc;i++){const win=[];lines.forEach((l,j)=>{if(Math.abs(l.y-lines[i].y)<=14&&!cpeRe0.test(l.it.map(t=>t.s).join(' ')))win.push(j)});
+    const cand=win.flatMap(j=>lines[j].it).sort((x,y)=>x.x-y.x);const a=[],used=new Set();
+    for(const [k,re] of HD){const it=cand.find(t=>!used.has(t)&&re.test(norm(t.s)));if(it){used.add(it);a.push({k,l:it.x,r:it.x+it.w})}}
+    if(['cpe','kg','reb','rub','f','cert'].filter(k=>a.some(h=>h.k==k)).length>=4){anc=a.sort((x,y)=>x.l-y.l);hI=Math.max(...win)}}
+  const cpeRe=/\b(\d{11,14})\b|\b(\d{3,6}-\d{5,9})\b/;
+  const merge=l=>{const o=[];for(const it of l.it){const p=o[o.length-1];if(p&&(it.x-p.r<1.2||(it.x-p.r<10&&/[A-Za-zÁ-úñÑ.]$/.test(p.s.trim())&&/^[A-Za-zÁ-úñÑ]/.test(it.s.trim())))){p.s+=(it.x-p.r>0.6?' ':'')+it.s;p.r=it.x+it.w}else o.push({s:it.s,l:it.x,r:it.x+it.w})}return o.filter(c=>c.s.trim())};
+  let segOf=null;
+  if(anc){
+    const data=lines.filter((l,li)=>li>hI&&cpeRe.test(l.it.map(i=>i.s).join(' ')));
+    const iv=data.flatMap(merge).map(c=>[c.l,c.r]).sort((x,y)=>x[0]-y[0]);const seg=[];
+    for(const [l,r] of iv){const p=seg[seg.length-1];if(p&&l<=p[1]+1)p[1]=Math.max(p[1],r);else seg.push([l,r])}
+    // une cada columna de datos con su título (en orden), sirva si los títulos van a la izquierda o a la derecha
+    const H=anc,m=H.length,n=seg.length;
+    const cost=(i,k)=>{const c=(seg[i][0]+seg[i][1])/2;const L1=H[k].l,R1=k+1<m?H[k+1].l:1e9;const L2=k>0?H[k-1].r:-1e9,R2=H[k].r;
+      const d1=c<L1?L1-c:c>R1?c-R1:0,d2=c<L2?L2-c:c>R2?c-R2:0;return Math.min(d1,d2)};
+    const INF=1e15,dp=Array.from({length:n+1},()=>Array(m+1).fill(INF)),bk=Array.from({length:n+1},()=>Array(m+1).fill(-1));
+    for(let k=0;k<=m;k++)dp[0][k]=0;
+    for(let i=1;i<=n;i++)for(let k=1;k<=m;k++){const skip=dp[i][k-1];const take=dp[i-1][k-1]+cost(i-1,k-1);if(take<=skip){dp[i][k]=take;bk[i][k]=1}else{dp[i][k]=skip;bk[i][k]=0}}
+    const map=Array(n);let i=n,k=m;while(i>0&&k>0){if(bk[i][k]==1){map[i-1]=H[k-1].k;i--;k--}else k--}
+    segOf=c=>{const x=(c.l+c.r)/2;let bi=0,bd=1e9;seg.forEach((g,j)=>{const d=x<g[0]?g[0]-x:x>g[1]?x-g[1]:0;if(d<bd){bd=d;bi=j}});return map[bi]};
+  }
+  lines.forEach((l,li)=>{
+    const txt=l.it.map(i=>i.s.trim()).join(' ');const m=txt.match(cpeRe);if(!m||(anc&&li<=hI)||/CUIT|RESPONSABLE|INSCRIPTO|N[UÚ]MERO/i.test(txt))return;const cpe=(m[1]||m[2]).trim();
+    if(segOf){const col={};for(const c of merge(l)){const k=segOf(c);if(k)(col[k]=col[k]||[]).push(c.s.trim())}
+      const g=k=>(col[k]||[]).join(' ').trim();const fecha=(g('f').match(/\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}/)||[])[0];
+      rows.push({cpe,cert:g('cert').replace(cpe,'').trim(),f:pd(fecha),rub:g('rub'),pct:parseNum(g('pct')),reb:parseNum(g('reb')),kg:kgNum(g('kg').replace(/\s*kg\.?/i,'')),src:f.name});return}
+    // 2) sin títulos: el certificado va pegado a la CPE y los kilos son el último número con formato de miles
+    const fecha=(txt.match(/\b\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}\b/)||[])[0];
+    let rest=txt.replace(m[0],' ').replace(fecha||'@@',' ').replace(/\$\s*-?[\d.,]+/g,' ');
+    const toks=rest.trim().split(/\s+/);let cert='';if(toks[0]&&/^\d{4,}$/.test(toks[0])){cert=toks[0];rest=rest.replace(cert,' ')}
+    const rub=(rest.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ][A-Za-zÁÉÍÓÚÑáéíóúñ .\/]{2,}/)||[''])[0].trim();
+    const nums=[...rest.replace(rub,' ').matchAll(/-?\d[\d.,]*/g)].map(x=>({s:x[0],n:parseNum(x[0]),k:kgNum(x[0])})).filter(x=>x.n!=null);
+    let kgI=-1;for(let i=nums.length-1;i>=0;i--){const x=nums[i];if(Number.isInteger(x.k)&&x.k>=1000&&x.k<=80000){kgI=i;break}}
+    const small=nums.filter((x,i)=>i!=kgI&&x.n<=100);
+    rows.push({cpe,cert,f:pd(fecha),rub,pct:small[0]?.n??null,reb:small[1]?.n??null,kg:kgI>=0?nums[kgI].k:null,src:f.name})});
+  hd.cols=!!anc;
+  return{name:f.name,lines,cells,rows,hd};
+}
+dropZone($('#f-drop'),$('#f-file'),fImport);
+function fHead(){FH={exp:$('#f-exp').value,cli:$('#f-cli').value,prod:$('#f-prod').value,precio:$('#f-precio').value,desde:$('#f-desde').value,hasta:$('#f-hasta').value,per:$('#f-per').value};fSave()}
+const imp=r=>Math.round((r.kg||0)/1000*(r.reb||0)/100*(parseNum($('#f-precio').value)||0)*100)/100;
+function fFlags(){
+  const k={},c={};FS.forEach(r=>{const a=cpeK(r.cpe)+'|'+rubN(r.rub);k[a]=(k[a]||0)+1;const b=cpeK(r.cpe);c[b]=c[b]||new Set();c[b].add(rubN(r.rub))});
+  return FS.map(r=>({dup:k[cpeK(r.cpe)+'|'+rubN(r.rub)]>1,multi:c[cpeK(r.cpe)].size>1}));
+}
+function fBad(r){return{cpe:cpeK(r.cpe).length<11,f:!r.f,reb:r.reb==null||r.reb<0||r.reb>100,kg:!r.kg||r.kg<1000||r.kg>70000}}
+function fRender(){
+  const fl=fFlags();
+  $('#fs-tab tbody').innerHTML=FS.length?FS.map((r,i)=>{const bad=fBad(r);const st=fl[i].dup?'<span class="tag bad">Repetido</span>':fl[i].multi?'<span class="tag warn">Varios rubros</span>':Object.values(bad).some(Boolean)?'<span class="tag warn">Revisar</span>':'<span class="tag ok">OK</span>';
+    return`<tr data-i="${i}" class="${fl[i].dup?'dup':fl[i].multi?'multi':''}">
+    <td>${st}</td><td><input data-k="cpe" value="${esc(r.cpe)}" class="${bad.cpe?'bad':''}" aria-label="Carta de porte"></td>
+    <td><input data-k="cert" value="${esc(r.cert)}" aria-label="Certificado"></td>
+    <td><input data-k="f" type="date" value="${esc(r.f)}" class="${bad.f?'bad':''}" aria-label="Fecha"></td>
+    <td><input data-k="rub" value="${esc(r.rub)}" list="rublist" aria-label="Rubro"></td>
+    <td><input data-k="pct" value="${r.pct??''}" class="num" inputmode="decimal" aria-label="Porcentaje"></td>
+    <td><input data-k="reb" value="${r.reb??''}" class="num ${bad.reb?'bad':''}" inputmode="decimal" aria-label="Rebaja"></td>
+    <td><input data-k="kg" value="${r.kg??''}" class="num ${bad.kg?'bad':''}" inputmode="numeric" aria-label="Kilos"></td>
+    <td class="num" data-imp>${fN(imp(r),2)}</td><td><button class="x" data-del title="Borrar fila" aria-label="Borrar fila">✕</button></td></tr>`}).join(''):`<tr><td colspan="10" style="border:0">${EMPTY('La tabla está vacía','Soltá un soporte en Excel o un PDF en el paso 1, o agregá filas a mano con «+ Fila».')}</td></tr>`;
+  fTot();
+}
+function fTot(){fFiles();const s=FS.reduce((t,r)=>t+imp(r),0);const kg=FS.reduce((t,r)=>t+(r.kg||0),0);const fl=fFlags();
+  const dup=fl.filter(f=>f.dup).length,rev=FS.filter((r,i)=>!fl[i].dup&&(fl[i].multi||Object.values(fBad(r)).some(Boolean))).length;
+  $('#f-tot').innerHTML=`<tr class="sum"><td class="mute">Subtotal</td><td class="num">${fN(s,2)}</td></tr><tr class="sum"><td class="mute">I.V.A. Insc. 21%</td><td class="num">${fN(s*.21,2)}</td></tr><tr class="tot"><td>Total factura $</td><td class="num">${fN(s*1.21,2)}</td></tr>`;
+  $('#f-count').textContent=[$('#f-cli').value,$('#f-prod').value,$('#f-per').value].filter(Boolean).join(' · ')||'Completá el encabezado en el paso 2';
+  kpis($('#f-kpis'),[['Renglones',FS.length],['Kilos',fN(kg)],['Repetidos',dup],['A revisar',rev],['Total con IVA (pesos)','$ '+fN(s*1.21,2),1]]);
+  $('#f-s1').classList.toggle('done',FS.length>0);$('#f-s2').classList.toggle('done',!!(parseNum($('#f-precio').value)&&$('#f-per').value&&$('#f-cli').value));
+  $$('#fs-tab tr[data-i]').forEach(tr=>{const c=tr.querySelector('[data-imp]');if(c)c.textContent=fN(imp(FS[tr.dataset.i]),2)})}
+$('#fs-tab').addEventListener('focusin',e=>{if(e.target.matches('input'))snap()});
+$('#fs-tab').addEventListener('input',e=>{const inp=e.target;const tr=inp.closest('tr');if(!tr)return;const r=FS[tr.dataset.i],k=inp.dataset.k;
+  r[k]=['pct','reb','kg'].includes(k)?parseNum(inp.value):inp.value;fSave();fTot()});
+$('#fs-tab').addEventListener('change',()=>fRender());
+$('#fs-tab').addEventListener('click',e=>{if(!e.target.closest('[data-del]'))return;snap();FS.splice(e.target.closest('tr').dataset.i,1);fSave();fRender()});
+document.body.insertAdjacentHTML('beforeend',`<datalist id="rublist">${[...new Set(RUB.map(r=>r[1]))].map(r=>`<option>${r}</option>`).join('')}</datalist>`);
+function rep(html,ok){$('#f-rep').innerHTML=`<div class="msg ${ok?'ok':'warn'}" style="margin:10px 0"><span style="flex:1">${html}</span><button class="sm ghost" data-close aria-label="Cerrar aviso">✕</button></div>`}
+$('#f-purge').onclick=()=>{snap();const seen=new Map(),out=[],gone=[];const F=['cpe','cert','f','rub','pct','reb','kg'];
+  FS.forEach(r=>{const k=cpeK(r.cpe)+'|'+rubN(r.rub);if(seen.has(k)){const o=seen.get(k);const dif=['kg','reb'].some(x=>o[x]!=null&&r[x]!=null&&o[x]!=r[x]);
+    F.forEach(x=>{if((o[x]==null||o[x]==='')&&r[x]!=null&&r[x]!=='')o[x]=r[x]});gone.push({r,dif})}else{const c={...r};seen.set(k,c);out.push(c)}});
+  FS=out;fSave();fRender();
+  rep(gone.length?`Saqué ${gone.length} renglones repetidos (misma CPE y rubro; si al que quedó le faltaba un dato, lo completé con el repetido): ${gone.map(g=>esc(g.r.cpe)+' '+esc(rubN(g.r.rub))+(g.dif?' <b>(tenía otros kilos o rebaja: revisá)</b>':'')).join(' · ')}. Deshacer los vuelve a poner.`:'No había CPE + rubro repetidos.',!gone.length)};
+$('#f-one').onclick=()=>{snap();const best=new Map();FS.forEach((r,i)=>{const k=cpeK(r.cpe);const b=best.get(k);if(!b||(r.reb||0)>(b.r.reb||0))best.set(k,{r,i})});
+  const keep=new Set([...best.values()].map(b=>b.i));const gone=FS.filter((r,i)=>!keep.has(i));FS=FS.filter((r,i)=>keep.has(i));fSave();fRender();
+  rep(gone.length?`Dejé un rubro por CPE (el de mayor rebaja). Saqué ${gone.length}: ${gone.map(r=>esc(r.cpe)+' '+esc(rubN(r.rub))+' '+fN(r.reb,1)).join(' · ')}`:'Cada CPE ya tenía un solo rubro.',!gone.length)};
+$('#f-norm').onclick=()=>{snap();let n=0;FS.forEach(r=>{const v=rubN(r.rub);if(v!=r.rub){r.rub=v;n++}});fSave();fRender();rep(`${n} rubros corregidos.`,1)};
+$('#f-sort').onclick=()=>{snap();FS.sort((a,b)=>(a.f||'').localeCompare(b.f||'')||cpeK(a.cpe).localeCompare(cpeK(b.cpe)));fSave();fRender()};
+$('#f-add').onclick=()=>{snap();FS.push({cpe:'',cert:'',f:$('#f-desde').value||'',rub:'',pct:null,reb:null,kg:null});fSave();fRender();$$('#fs-tab tr[data-i]').pop()?.querySelector('input')?.focus()};
+$('#f-undo').onclick=()=>{if(!UNDO.length)return toast('Nada para deshacer');FS=JSON.parse(UNDO.pop());fSave();fRender();$('#f-rep').innerHTML=''};
+$('#f-clear').onclick=()=>{if(!FS.length)return;snap();FS=[];fSave();fRender();rep('Tabla vaciada. Deshacer la recupera.',1)};
+const fPer=()=>{const t=periodoTxt($('#f-desde').value,$('#f-hasta').value);if(t)$('#f-per').value=t};
+['#f-desde','#f-hasta'].forEach(s=>$(s).addEventListener('change',()=>{fPer();fHead();fRender()}));
+['#f-cli','#f-prod','#f-precio','#f-per'].forEach(s=>$(s).addEventListener('input',()=>{fHead();fTot()}));
+$('#f-rep').addEventListener('click',e=>{if(e.target.closest('[data-close]'))$('#f-rep').innerHTML=''});
+$('#f-exp').onchange=()=>{$('#f-cli').value=cliGet($('#f-exp').value,'fac');$('#f-cuit').value=cliGet($('#f-exp').value,'cuit');fHead()};
+if(!$('#f-cuit').value)$('#f-cuit').value=cliGet($('#f-exp').value,'cuit');
+$('#f-cuit').addEventListener('input',()=>cliSet($('#f-exp').value,'cuit',$('#f-cuit').value));
+quincenas($('#f-quin'),$('#f-desde'),$('#f-hasta'),()=>{fPer();fHead();fRender()});
+$('#f-xls').onclick=()=>{
+  if(!FS.length)return toast('No hay renglones');const fl=fFlags();if(fl.some(f=>f.dup))rep('Ojo: quedan CPE + rubro repetidos (en rojo). Se exportó igual.');
+  const pr=parseNum($('#f-precio').value)||0;
+  const S={I1:{f:'TODAY()',z:Z.d},C3:{v:'FACTURACION FUERA DE ESTANDAR',s:'t'},A1:{v:'Soporte factura proforma',s:'b'},A7:{v:'CLIENTE:',s:'b'},B7:{v:$('#f-cli').value,s:'b'},H7:{v:'PRODUCTO:',s:'b'},I7:{v:$('#f-prod').value,s:'b'},A8:{v:'PERÍODO:',s:'b'},B8:{v:$('#f-per').value,s:'b'},H8:{v:'PRECIO:',s:'b'},I8:{v:pr,z:Z.m,s:'b'}};
+  ['Carta de porte ','Nro. Certificado Cámara','Fecha descarga','','Rubro análisis','Porcentaje Rubro','Rebaja','Kilos descargados','Importe'].forEach((h,i)=>S[XLSX.utils.encode_cell({r:9,c:i})]={v:h,s:'h'});
+  let r=13;FS.forEach(x=>{S['A'+r]={v:String(x.cpe),s:'c'};S['B'+r]={v:String(x.cert||''),s:'c'};S['C'+r]=x.f?{v:serial(x.f),z:Z.d,s:'c',al:'center'}:{v:'',s:'c'};S['D'+r]={v:'',s:'c'};S['E'+r]={v:rubN(x.rub),s:'c'};
+    S['F'+r]=x.pct==null?{v:'',s:'c'}:{v:x.pct,z:'0.0##',s:'c'};S['G'+r]=x.reb==null?{v:'',s:'c'}:{v:x.reb,z:'0.0##',s:'c'};S['H'+r]={v:x.kg??0,z:Z.k,s:'c'};S['I'+r]={f:`ROUND(H${r}/1000*G${r}/100*$I$8,2)`,z:'"$ "#,##0.00',s:'c'};r++});
+  const last=r-1,sub=Math.max(37,r+3);
+  S['H'+sub]={v:'Subtotal',s:'b'};S['I'+sub]={f:`SUM(I13:I${last})`,z:Z.m,s:'b'};S['H'+(sub+2)]={v:'I.V.A. Insc.'};S['I'+(sub+2)]={f:`ROUND(I${sub}*21%,2)`,z:Z.m};S['H'+(sub+4)]={v:'I.V.A. No Insc.'};
+  S['H'+(sub+6)]={v:'Total Factura',s:'tot'};S['I'+(sub+6)]={f:`I${sub}+I${sub+2}`,z:Z.m,s:'tot'};
+  const wb=XLSX.utils.book_new();const a=$('#f-desde').value,b=$('#f-hasta').value;const pc=$('#f-prod').value;
+  const P={A1:{v:'FACTURA PRO-FORMA',s:'t'},G2:{f:'TODAY()',z:Z.d},A7:{v:'Señor / es:',s:'b'},B7:{v:$('#f-cli').value,s:'b'},A11:{v:'I.V.A.'},B11:{v:'Responsable Inscripto'},E11:{v:'C.U.I.T.'},F11:{v:$('#f-cuit').value},
+    A14:{v:'Concepto',s:'h'},B14:{v:'',s:'h'},C14:{v:'',s:'h'},D14:{v:'',s:'h'},E14:{v:'Kilos',s:'h'},F14:{v:'Tarifa',s:'h'},G14:{v:'Importe',s:'h'},
+    A16:{v:`Facturación Fuera de Estándar. Período: ${a&&b?dmy(a)+' al '+dmy(b):$('#f-per').value}`},E16:{f:`SOPORTE!H${sub+8}`,z:Z.k},G16:{f:`SOPORTE!I${sub}`,z:'"$ "#,##0.00'},
+    A17:{v:`Producto: ${pc}   Régimen: ${$('#f-reg').value}`},
+    F45:{v:'Subtotal',s:'b'},G45:{f:'G16',z:'"$ "#,##0.00',s:'b'},F47:{v:'I.V.A. Insc.'},G47:{f:'ROUND(G45*21%,2)',z:'"$ "#,##0.00'},F49:{v:'Total Factura',s:'tot'},G49:{f:'G45+G47',z:'"$ "#,##0.00',s:'tot'},A51:{v:'Monto expresado en PESOS',s:'b'}};
+  S['G'+(sub+8)]={v:'Kilos',s:'b'};S['H'+(sub+8)]={f:`SUM(H13:H${last})`,z:Z.k,s:'b'};
+  wb.SheetNames.push('PROFORMA','SOPORTE');wb.Sheets.PROFORMA=mkSheet(P,[44,10,10,6,16,10,18],['A1:G1']);wb.Sheets.SOPORTE=mkSheet(S,[14,14,12,2,22,10,9,12,16],['C3:G3']);
+  saveWb(wb,`FACT_FS_${fname($('#f-prod').value)||'PROD'}_${fname($('#f-cli').value)}_${fname($('#f-per').value)||'PERIODO'}.xlsx`)};
+fRender();
+
+/* =========================================================
+   IN POR VENTAS (notas de transferencia)
+   ========================================================= */
+let VT=LS.get('vt_rows',[]);const vSave=()=>LS.set('vt_rows',VT);
+$('#v-firma').value=LS.get('v_firma','');$('#v-firma').addEventListener('input',()=>{LS.set('v_firma',$('#v-firma').value);vRender()});
+async function pdfLinesOf(f){
+  if(!window.pdfjsLib)throw new Error('pdf.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const doc=await pdfjsLib.getDocument({verbosity:0,data:new Uint8Array(await readBuf(f))}).promise;const out=[];
+  for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent();let y=null,cur='';
+    for(const i of tc.items){const yy=i.transform[5];if(y!==null&&Math.abs(yy-y)>3){out.push(cur.trim());cur=''}cur+=(cur&&!cur.endsWith(' ')&&!i.str.startsWith(' ')?' ':'')+i.str;y=yy}
+    if(cur.trim())out.push(cur.trim())}
+  return out.filter(Boolean);
+}
+function docText(buf){ // buf: Uint8Array of .doc
+  const c=XLSX.CFB.read(buf,{type:'array'});const w=XLSX.CFB.find(c,'WordDocument');if(!w)throw new Error('no WordDocument');
+  const d=Uint8Array.from(w.content);const u16=(a,o)=>a[o]|a[o+1]<<8,u32=(a,o)=>(a[o]|a[o+1]<<8|a[o+2]<<16|a[o+3]<<24)>>>0;
+  const tbl=Uint8Array.from(XLSX.CFB.find(c,(u16(d,0x0A)&0x0200)?'1Table':'0Table').content);
+  let o=0x20;const csw=u16(d,o);o+=2+csw*2;const cslw=u16(d,o);o+=2+cslw*4;o+=2;
+  const fcClx=u32(d,o+33*8),lcbClx=u32(d,o+33*8+4);
+  let p=fcClx;while(tbl[p]==1){p+=3+u16(tbl,p+1)}
+  if(tbl[p]!=2)throw new Error('clx');const lcb=u32(tbl,p+1);p+=5;const n=(lcb-4)/12;
+  const dec=new TextDecoder('windows-1252'),dec16=new TextDecoder('utf-16le');let out='';
+  for(let i=0;i<n;i++){const cp0=u32(tbl,p+i*4),cp1=u32(tbl,p+(i+1)*4);const pcd=p+(n+1)*4+i*8;let fc=u32(tbl,pcd+2);
+    const comp=fc&0x40000000;fc&=0x3FFFFFFF;const len=cp1-cp0;
+    out+=comp?dec.decode(d.subarray(fc/2,fc/2+len)):dec16.decode(d.subarray(fc,fc+len*2))}
+  return out.replace(/\r|\x07/g,'\n').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,' ');
+}
+
+async function docxText(f){if(!window.JSZip)throw new Error('JSZip');const z=await JSZip.loadAsync(await readBuf(f));const x=await z.file('word/document.xml').async('string');
+  return x.replace(/<w:tab\/>/g,'\t').replace(/<\/w:p>/g,'\n').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'")}
+const fechaLarga=t=>{const m=t.match(/(\d{1,2})\s+de\s+([A-Za-zÁÉÍÓÚáéíóú]+)\s+(?:de\s+)?(\d{4})/i);if(!m)return'';const mi=MES.findIndex(x=>x.startsWith(norm(m[2]).slice(0,3)));return mi>=0?iso(+m[3],mi+1,+m[1]):''};
+const newV=src=>({id:Date.now()+Math.random(),src,srcs:[src],f:'',ff:'',name:'',exp:'',gr:'',bru:null,net:null,tn:null,cto:'',ctoC:'',precio:null,tar:null,nota:false,aviso:false});
+function parseNota(lines,src){
+  const t=lines.join('\n').replace(/[ \t]+/g,' ');let m;const v=newV(src);v.nota=true;v.f=fechaLarga(t);
+  m=t.replace(/\n/g,' ').match(/a las de\s+(.+?),?\s+la cantidad/i);
+  if(m)v.name=m[1].trim();else{const i=lines.findIndex(l=>/^SE[ÑN]OR/.test(norm(l)));if(i>=0){const r=lines[i].replace(/^se[ñn]or(es|\/es)?\.?:?\s*/i,'').trim();v.name=r||lines[i+1]||''}}
+  v.exp=expFind(v.name)||expDe(v.name)||'';
+  if(m=t.match(/([\d.,]+)\s*kg\.?\s*Brutos/i))v.bru=kgNumG(m[1]);
+  if(m=t.match(/([\d.,]+)\s*kg\.?\s*Netos/i))v.net=kgNumG(m[1]);
+  if(m=t.match(/Netos\s+(?:de\s+)?([A-Za-zÁÉÍÓÚáéíóú]+)/i))v.gr=grano(m[1]);
+  if(m=t.match(/Cto\.?[^\n]*?N\.?\s*[º°o]?\s*\.?\s*(\d[\d\-\/]+)/i))v.cto=ctoN(m[1]);
+  if(m=t.match(/U\$D?\s*([\d.,]+)/i))v.precio=parseNum(m[1]);
+  return v;
+}
+function parseAviso(text,src){
+  const L=text.split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);const v=newV(src);v.aviso=true;
+  const val=l=>(l.split(':').slice(1).join(':')||'').trim().replace(/[.\-]+$/,'').trim();let sec='';
+  for(const l of L){const n=norm(l);
+    if(/^COMPRADOR/.test(n)){sec='C';v.name=val(l)}else if(/^VENDEDOR/.test(n)){sec='V'}else if(/^CORREDOR/.test(n)){sec='K'}
+    else if(/^CONTRATO/.test(n)){const c=val(l);if(sec=='V')v.cto=ctoN(c);else if(sec=='C')v.ctoC=c}
+    else if(/^PRODUCTO/.test(n))v.gr=grano(val(l));
+    else if(/^TONELADAS/.test(n)){const x=parseNum(val(l).replace(/TNS?\.?/i,''));if(x!=null)v.tn=x}
+    else if(/^KILOS/.test(n)){const x=kgNumG(val(l).replace(/KG.*/i,'').trim());if(x!=null)v.tn=x/1000}
+    else if(/^PRECIO/.test(n)){const t=val(l);v.mon=/U\$|USD|DOL/i.test(t)?'U$D':'$';const x=parseNum(t.replace(/U\$D?|\$/gi,'').trim());if(x!=null)v.precio=x}
+    else if(/^FORMA DE PAGO/.test(n)){sec='FP';v.fpP=[val(l)]}
+    else if(sec=='FP'){if(/:/.test(l)||/^(ATTOS|BS\.?\s*AS|SALUD|SIN OTRO)/.test(n))sec='';else v.fpP.push(l)}}
+  if(v.fpP){v.fp=v.fpP.filter(Boolean).map(x=>x.replace(/\s*%\s*/,' % ').replace(/\s+/g,' ').trim().toLowerCase().replace(/\bdias\b/,'días')).join(' y ');delete v.fpP}
+  v.ff=fechaLarga(text);if(!v.f){v.f=v.ff;v.fAuto=true}v.exp=expFind(v.name)||expDe(v.name)||'';return v;
+}
+const ctoN=c=>String(c||'').trim().replace(/^(\d)-(\d+-\d+-\d+)$/,'0$1-$2');
+const ctoK=c=>ctoN(c).replace(/[^\dA-Z]/gi,'');
+function vMerge(n){
+  const o=n.cto&&VT.find(v=>ctoK(v.cto)==ctoK(n.cto)&&((n.aviso&&!v.aviso)||(n.nota&&!v.nota)));
+  if(!o){VT.push(n);return false}
+  if(n.nota){o.f=n.f||o.f;o.fAuto=false;o.bru=n.bru??o.bru;o.net=n.net??o.net;o.nota=true;if(n.name&&!o.name)o.name=n.name}
+  if(n.aviso){o.ff=n.ff||o.ff;o.tn=n.tn??o.tn;o.ctoC=n.ctoC||o.ctoC;o.precio=n.precio??o.precio;o.mon=n.mon||o.mon;o.fp=n.fp||o.fp;o.aviso=true;if(!o.name)o.name=n.name}
+  if(!o.exp)o.exp=n.exp;if(!o.gr)o.gr=n.gr;o.srcs=[...(o.srcs||[o.src]),n.src];o.src=o.srcs.join(' + ');return true;
+}
+dropZone($('#v-drop'),$('#v-file'),async fs=>{let n=0,j=0;
+  for(const f of fs){try{let v;
+    if(/\.docx$/i.test(f.name))v=parseAviso(await docxText(f),f.name);
+    else if(/\.doc$/i.test(f.name))v=parseAviso(docText(new Uint8Array(await readBuf(f))),f.name);
+    else if(/\.txt$/i.test(f.name))v=parseAviso(new TextDecoder('windows-1252').decode(await readBuf(f)),f.name);
+    else{const lines=await pdfLinesOf(f);const t=norm(lines.join(' '));v=/A ?V ?I ?S ?O D ?E N ?E ?G ?O ?C ?I ?O|AVISO DE NEGOCIO/.test(t)?parseAviso(lines.join('\n'),f.name):parseNota(lines,f.name)}
+    if(vMerge(v))j++;n++}catch(e){console.error(e);toast('No pude leer '+f.name)}}
+  if(n)dropOk($('#v-drop'),'Documentos cargados','soltá más si querés: el aviso y la nota del mismo contrato se juntan');
+  vSave();vRender();if(n)toast(`${n} ${n==1?'documento leído':'documentos leídos'}${j?` · ${j} unido${j>1?'s':''} por contrato`:''}`)});
+const vFF=v=>v.ff||v.f||'',vOp=v=>v.f||v.ff||'';
+const vTar=v=>v.tar!=null?v.tar:(v.exp?tarifaDe(v.exp,v.gr,vOp(v))?.[$('#v-tipo').value]??0:0);
+const vKg=v=>v.bru??(v.tn!=null?v.tn*1000:null)??v.net??0;
+const vCli=v=>v.cli??(v.exp?cliGet(v.exp,'fac'):v.name);
+const FP_DEF=['95 % contra entrega y 5 % a 60 días','97,5 % contra entrega y 2,5 % a 60 días'];
+const fpList=()=>{const l=LS.get('fp_list',FP_DEF).filter(Boolean);return l.length?l:FP_DEF};
+$('#v-fps').value=fpList().join('\n');$('#v-fps').addEventListener('change',()=>{LS.set('fp_list',$('#v-fps').value.split('\n').map(x=>x.trim()).filter(Boolean));vRender()});
+const vFP=v=>v.fp||fpList()[0];
+const FIRM_DEF=[{id:'jose',name:'José'},{id:'matias',name:'Matías'},{id:'pablo',name:'Pablo'},{id:'celina',name:'Celina'}];
+let FIRMAS=LS.get('firmas',null)||FIRM_DEF.map(f=>({...f,img:''}));let FIRMA_DEF=LS.get('firma_def','');
+const fSaveF=()=>{LS.set('firmas',FIRMAS);LS.set('firma_def',FIRMA_DEF)};
+const firmaDe=id=>FIRMAS.find(f=>f.id==id&&f.img);
+const vFirma=v=>firmaDe(v.firma!=null?v.firma:FIRMA_DEF);
+function firmasRender(){
+  $('#v-firmas').innerHTML=FIRMAS.map(f=>`<div class="file">${f.img?`<img class="firma-img" src="${f.img}" alt="Firma de ${esc(f.name)}">`:''}<span>${esc(f.name)}<small>${f.img?(FIRMA_DEF==f.id?'Firma por defecto':'Cargada'):'Sin firma cargada'}</small></span>
+    ${f.img?`${FIRMA_DEF==f.id?'':`<button class="sm" data-fdef="${f.id}">Usar por defecto</button>`}<button class="rm" data-fdel="${f.id}" aria-label="Quitar firma de ${esc(f.name)}">✕</button>`:`<button class="sm" data-fup="${f.id}">Cargar</button>`}</div>`).join('');
+}
+let FUP=null;
+$('#v-firmas').addEventListener('click',e=>{const up=e.target.closest('[data-fup]'),del=e.target.closest('[data-fdel]'),df=e.target.closest('[data-fdef]');
+  if(up){FUP=up.dataset.fup;$('#v-firmafile').click()}
+  if(del){const f=FIRMAS.find(x=>x.id==del.dataset.fdel);f.img='';if(FIRMA_DEF==f.id)FIRMA_DEF='';fSaveF();firmasRender();vRender()}
+  if(df){FIRMA_DEF=df.dataset.fdef;fSaveF();firmasRender();vRender()}});
+$('#v-firmafile').onchange=async()=>{const file=$('#v-firmafile').files[0];$('#v-firmafile').value='';if(!file||!FUP)return;
+  try{const url=URL.createObjectURL(file);const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=url});
+    const sc=Math.min(1,700/im.width);const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);
+    const d=g.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4){const l=(a[i]+a[i+1]+a[i+2])/3;if(l>215)a[i+3]=0;else if(l>170)a[i+3]=Math.round((215-l)/45*255)}g.putImageData(d,0,0);
+    const f=FIRMAS.find(x=>x.id==FUP);f.img=c.toDataURL('image/png');f.w=c.width;f.h=c.height;if(!FIRMA_DEF)FIRMA_DEF=f.id;fSaveF();firmasRender();vRender();toast('Firma cargada: '+f.name)}
+  catch(err){console.error(err);toast('No pude leer la imagen')}};
+const vMil=v=>v.mil??1;
+const vNet=v=>v.net??Math.round(vKg(v)*(1-vMil(v)/1000));
+const vNota=v=>v.notaName||(v.exp&&cliGet(v.exp,'nota'))||v.name||vCli(v);
+const GACC={MAIZ:'MAÍZ'};const gAcc=g=>GACC[g]||g||'';
+const tCase=g=>{g=gAcc(g);return g?g[0]+g.slice(1).toLowerCase():''};
+const fechaTxt=d=>{if(!d)return'';const [y,m,dd]=d.split('-').map(Number);return`${dd} de ${tCase(MES[m-1])} ${y}`};
+const precioTxt=v=>v.precio!=null?`${v.mon||'U$D'} ${fN(v.precio,v.precio%1?2:0)}`:'—';
+function notaData(v){const net=fN(vNet(v)),bru=fN(vKg(v)),nm=vNota(v);
+  return{fecha:'Rosario, '+fechaTxt(vOp(v)),nm,ref:`Ref.: Transferencia por venta de ${net} kg. Netos de ${tCase(v.gr)}`,
+    body:`Por la presente informamos a Uds. que, en la fecha, hemos procedido a transferir de las existencias de SERVICIOS PORTUARIOS S.A. a las de ${nm}, la cantidad de ${net} kg Netos ${gAcc(v.gr)} (${bru} kg Brutos), según Cto. SPSA N.º ${v.cto||'—'}, habiendo fijado un precio de ${precioTxt(v)}.`,
+    fp:`Forma de pago: ${vFP(v)}`,sello:['ADMINISTRACIÓN Y LOGÍSTICA','SERVICIOS PORTUARIOS S.A.','TERMINAL VI-VII PUERTO ROSARIO']}}
+const notaName=v=>`NOTA_TRANSF_VTA_SPSA_a_${fname(vNota(v)).split('_')[0]}_${v.gr}_${vOp(v)?vOp(v).slice(8)+'-'+vOp(v).slice(5,7)+'-'+vOp(v).slice(2,4):''}`;
+const vCuit=v=>v.cuit??(v.exp?cliGet(v.exp,'cuit'):'');
+function vRender(){
+  const box=$('#v-out');$('#fplist')||document.body.insertAdjacentHTML('beforeend','<datalist id="fplist"></datalist>');$('#fplist').innerHTML=fpList().map(f=>`<option value="${esc(f)}">`).join('');
+  $('#v-files').innerHTML=VT.map((v,i)=>v.src?`<div class="file"><span>${esc(v.src)}<small>${esc(vCli(v))} · ${esc(v.gr)} · ${fN(vKg(v))} kg${v.cto?' · cto '+esc(v.cto):''}</small></span><button class="rm" data-vrm="${i}" aria-label="Quitar ${esc(v.src)}">✕ Quitar</button></div>`:'').join('');
+  if(!VT.some(v=>v.src))dropReset($('#v-drop'));
+  const tk=VT.reduce((s,v)=>s+vKg(v),0),ti=VT.reduce((s,v)=>s+vKg(v)/1000*vTar(v),0);
+  kpis($('#v-kpis'),[['Facturas a emitir',VT.length],['Kilos brutos',fN(tk)],['Kilos netos',fN(VT.reduce((s,v)=>s+vNet(v),0))],['Subtotal U$',fN(ti,2)],['Total con IVA U$',fN(ti*1.21,2),1]]);
+  $('#v-s1').classList.toggle('done',VT.length>0);$('#v-s2').classList.toggle('done',!!$('#v-firma').value);
+  if(!VT.length){box.innerHTML='<div class="doc"><div class="top"></div><div class="in">'+EMPTY('Sin documentos cargados','Soltá el aviso de negocio (Word o PDF) en el paso 1. Si también tenés la nota de transferencia del mismo contrato, soltala y se juntan en una sola factura.')+'</div></div>';return}
+  box.innerHTML=VT.map((v,i)=>{const kg=vKg(v),tar=vTar(v),imp=kg/1000*tar;const t=v.exp?tarifaDe(v.exp,v.gr,vOp(v)):null;
+    const warn=[];if(!v.exp)warn.push('No reconozco al comprador: elegilo para traer la tarifa.');else if(!t)warn.push(`${EXP[v.exp].full} no tiene tarifa para ${v.gr||'ese cereal'}.`);
+    if(!v.f)warn.push('Falta la fecha de la transferencia (va en la nota y en la línea FECHA de la factura).');
+    if(v.bru==null&&v.tn==null&&v.net!=null)warn.push('No hay kilos brutos ni toneladas del aviso: se usan los netos. Revisá.');
+    if(v.bru!=null&&v.tn!=null&&Math.abs(v.bru-v.tn*1000)/v.bru>.005)warn.push(`Los kilos de la nota (${fN(v.bru)}) no coinciden con las toneladas del aviso (${fN(v.tn*1000)}). Se usan los de la nota.`);
+    if(!vKg(v))warn.push('Faltan los kilos.');
+    if(v.net!=null&&Math.abs(v.net-Math.round(vKg(v)*(1-vMil(v)/1000)))>1)warn.push(`Los kilos netos (${fN(v.net)}) no son brutos menos ${fN(vMil(v),1)} por mil (${fN(Math.round(vKg(v)*(1-vMil(v)/1000)))}). Revisá.`);
+    if(!v.fp&&!v.nota)warn.push(`El aviso no trae forma de pago: se usa la frecuente por defecto («${fpList()[0]}»). Cambiala si corresponde.`);
+    return`<div class="doc nc" data-i="${i}"><div class="top"></div><div class="in">
+    <div class="ed">
+      <label>Comprador (tarifario)<select data-k="exp">${v.exp?'':'<option value="">— elegir —</option>'}${expOpts(v.exp)}</select></label>
+      <label>Nombre en la factura<input data-k="cli" value="${esc(vCli(v))}"></label>
+      <label>C.U.I.T.<input data-k="cuit" value="${esc(vCuit(v))}"></label>
+      <label>Fecha factura<input type="date" data-k="ff" value="${esc(vFF(v))}"></label>
+      <label>Fecha transferencia${v.fAuto?' (del aviso)':''}<input type="date" data-k="f" value="${esc(v.f)}"></label>
+      <label>Cereal<select data-k="gr">${[...new Set([...GRANOS,v.gr].filter(Boolean))].map(g=>`<option${g==v.gr?' selected':''}>${g}</option>`).join('')}</select></label>
+      <label>Contrato<input data-k="cto" value="${esc(v.cto)}"></label>
+      <label>Kilos brutos (nota)<input data-k="bru" value="${v.bru??''}" inputmode="numeric"></label>
+      <label>Toneladas (aviso)<input data-k="tn" value="${v.tn??''}" inputmode="decimal"></label>
+      <label>Merma (por mil)<input data-k="mil" value="${vMil(v)}" inputmode="decimal"></label>
+      <label>Kilos netos${v.net==null?' (1 x 1000)':' (a mano)'}<input data-k="net" value="${vNet(v)}" inputmode="numeric"></label>
+      <label>Nombre en la nota<input data-k="notaName" value="${esc(vNota(v))}"></label>
+      <label>Firma de la nota<select data-k="firma"><option value="none"${(v.firma??FIRMA_DEF)=='none'||!vFirma(v)?' selected':''}>Sin firma (sello a mano)</option>${FIRMAS.filter(f=>f.img).map(f=>`<option value="${f.id}"${vFirma(v)?.id==f.id?' selected':''}>${esc(f.name)}</option>`).join('')}</select></label>
+      <label>Precio de venta<input data-k="precio" value="${v.precio??''}" inputmode="decimal"></label>
+      <label>Moneda<select data-k="mon"><option${(v.mon||'U$D')=='U$D'?' selected':''}>U$D</option><option${v.mon=='$'?' selected':''}>$</option></select></label>
+      <label style="grid-column:1/-1">Forma de pago ${v.fp?(v.fpMan?'(a mano)':'(del aviso)'):'(por defecto)'}<input data-k="fp" value="${esc(vFP(v))}" list="fplist"></label>
+      <div class="chipset" style="grid-column:1/-1">${fpList().map((f,j)=>`<button type="button" data-fp="${j}" class="${vFP(v)==f?'on':''}">${esc(f)}</button>`).join('')}</div>
+      <label>Tarifa US$/t${v.tar!=null?' (a mano)':''}<input data-k="tar" value="${tar}" inputmode="decimal"></label>
+    </div>
+    ${warn.length?`<div class="msgs" style="margin-bottom:16px">${warn.map(w=>`<div class="msg warn">${esc(w)}</div>`).join('')}</div>`:''}
+    <div class="dh"><div><img class="logo" src="${SP_LOGO}" alt="Servicios Portuarios S.A."><h2>Factura pro-forma</h2></div><div class="mute">Fecha<br><b style="color:var(--ink)">${dmy(vFF(v))}</b></div></div>
+    <div class="kv"><span>Señor / es</span><b>${esc(vCli(v))}</b><span>I.V.A.</span><span>Responsable Inscripto · C.U.I.T. ${esc(vCuit(v))||'—'}</span></div>
+    <div class="scroll"><table><thead><tr><th>Concepto</th><th class="num">Kilos</th><th class="num">Tarifa</th><th class="num">Importe</th></tr></thead><tbody>
+    <tr><td><b>IN X VENTA DE MERCADERIA</b><br>CEREAL ${esc(v.gr)} CONTRATO ${esc(v.cto)}<br><span class="mute">FECHA ${dmy(vOp(v))||'—'}</span></td><td class="num">${fN(kg)} kg.</td><td class="num">U$ ${fN(tar,3)}</td><td class="num">U$ ${fN(imp,3)}</td></tr>
+    <tr class="sum"><td colspan="3" class="num mute">Subtotal</td><td class="num">U$ ${fN(imp,3)}</td></tr><tr class="sum"><td colspan="3" class="num mute">I.V.A. Insc.</td><td class="num">U$ ${fN(imp*.21,3)}</td></tr>
+    <tr class="tot"><td colspan="3" class="num">Total factura</td><td class="num">U$ ${fN(imp*1.21,3)}</td></tr></tbody></table></div>
+    <div class="sig">${esc($('#v-firma').value.toUpperCase())||'&nbsp;'}</div>
+    ${(()=>{const n=notaData(v);return`<details class="nota"><summary>Nota de transferencia</summary><div class="letter">
+      <img class="logo" src="${SP_LOGO}" alt="Servicios Portuarios S.A."><p class="r">${esc(n.fecha)}</p>
+      <p>Señores.<br>${esc(n.nm)}<br>C.c:<br>Servicios Portuarios S.A.</p><p class="r"><b><u>${esc(n.ref)}</u></b></p><p>De nuestra consideración:</p>
+      <p class="ind">${esc(n.body)}<br>${esc(n.fp)}</p><p class="ind">Sin otro particular, saludamos a Uds. atentamente.</p>
+      ${vFirma(v)?`<img class="fimg" src="${vFirma(v).img}" alt="Firma">`:`<p class="r sello">${n.sello.map(esc).join('<br>')}</p>`}</div></details>`})()}
+    <div class="foot"><span class="src">${v.aviso?'<span class="tag ok">Aviso</span>':''}${v.nota?'<span class="tag ok">Nota</span>':''}${!v.aviso&&!v.nota?'<span class="tag">A mano</span>':''} ${esc(v.src||'')}${v.precio?` · precio ${v.mon||'U$D'} ${fN(v.precio,2)}`:''}${v.ctoC?` · contrato comprador ${esc(v.ctoC)}`:''}</span>
+      <span class="btns"><span class="mute">Factura</span><button class="sm pri" data-pdf>Ver PDF</button><button class="sm pri" data-x>Excel</button><span class="mute" style="margin-left:6px">Nota</span><button class="sm pri" data-npdf>Ver PDF</button><button class="sm pri" data-ndoc>Word</button><button class="sm ghost" data-del>Quitar</button></span></div></div></div>`}).join('');
+}
+$('#v-out').addEventListener('change',e=>{const el=e.target.closest('[data-k]'),p=e.target.closest('[data-i]');if(!el||!p)return;const v=VT[p.dataset.i],k=el.dataset.k;let val=el.value;
+  if(['bru','net','tar','tn','mil','precio'].includes(k))val=val===''?null:parseNum(val);
+  if(k=='net'&&val===Math.round(vKg(v)*(1-vMil(v)/1000)))val=null;
+  if(k=='f')v.fAuto=false;
+  if(k=='notaName'&&v.exp)cliSet(v.exp,'nota',val);
+  if(k=='fp')v.fpMan=true;
+  if(k=='tar'&&val===vTar({...v,tar:null}))val=null;
+  if(k=='exp'){v.cli=undefined;v.cuit=undefined;v.tar=null}
+  if(k=='gr'||k=='f')v.tar=v.tar;
+  if(k=='cuit'&&v.exp)cliSet(v.exp,'cuit',val);
+  v[k]=val;vSave();vRender()});
+$('#v-out').addEventListener('click',e=>{const p=e.target.closest('[data-i]');if(!p)return;const v=VT[p.dataset.i];
+  const fb=e.target.closest('[data-fp]');if(fb){v.fp=fpList()[fb.dataset.fp];v.fpMan=true;vSave();vRender();return}
+  if(e.target.closest('[data-del]')){VT.splice(p.dataset.i,1);vSave();vRender()}
+  if(e.target.closest('[data-pdf]'))pdfVentas([v],ncName(v).replace(/\.xlsx$/,'.pdf'));
+  if(e.target.closest('[data-npdf]'))pdfNotas([v],notaName(v)+'.pdf');
+  if(e.target.closest('[data-ndoc]'))docxNota(v).then(b=>saveBlob(b,notaName(v)+'.docx')).catch(err=>{console.error(err);toast('No pude armar el Word')});
+  if(e.target.closest('[data-x]')){const wb=XLSX.utils.book_new();ncSheet(wb,v,'PROFORMA');saveWb(wb,ncName(v))}});
+const ncName=v=>{const d=vFF(v);return`FACT_IN_X_VTA_${v.gr}_${fname(vCli(v))}_${d?d.slice(8)+'-'+d.slice(5,7)+'-'+d.slice(2,4):''}.xlsx`};
+function ncSheet(wb,v,name){
+  const kg=vKg(v),tar=vTar(v),fz=vFF(v)?{v:serial(vFF(v)),z:Z.d}:{v:''},fo=vOp(v)?{v:serial(vOp(v)),z:Z.d}:{v:''};const U3='"U$ "#,##0.000';
+  const S={C1:{v:'FACTURA PRO-FORMA',s:'b'},G1:{...fz,al:'right'},A5:{v:'Señor / es:'},B5:{v:vCli(v)},B7:{v:'I.V.A. Responsable Inscripto'},E7:{v:'C.U.I.T. '+vCuit(v)},
+    A9:{v:'Concepto',s:'h'},B9:{v:'',s:'h'},C9:{v:'',s:'h'},D9:{v:'',s:'h'},E9:{v:'Kilos',s:'h'},F9:{v:'Tarifa',s:'h'},G9:{v:'Importe',s:'h'},
+    A10:{v:'IN X VENTA DE MERCADERIA'},E10:{v:kg,z:'#,##0" kg."'},F10:{v:tar,z:'"U$ "0.000'},G10:{f:'E10/1000*F10',z:U3},
+    A11:{v:`CEREAL ${v.gr} CONTRATO ${v.cto||''}`},A13:{v:'FECHA'},B13:{...fo,al:'left'},
+    F17:{v:'Subtotal',s:'b'},G17:{f:'G10',z:U3},F18:{v:'I.V.A. Insc.',s:'b'},G18:{f:'G17*21%',z:U3},F19:{v:'Total Factura',s:'tot'},G19:{f:'G17+G18',z:U3,s:'tot'},
+    A21:{v:$('#v-firma').value.toUpperCase(),s:'b'}};
+  let n=name,k=2;while(wb.SheetNames.includes(n))n=name+' '+k++;
+  wb.SheetNames.push(n);wb.Sheets[n]=mkSheet(S,[26,12,10,6,16,12,16],['C1:E1']);
+}
+$('#v-all').onclick=()=>{if(!VT.length)return toast('No hay ventas cargadas');const wb=XLSX.utils.book_new();
+  VT.forEach(v=>ncSheet(wb,v,(`${(v.exp||fname(v.name)).slice(0,12)} ${v.gr.slice(0,6)} ${vFF(v)?vFF(v).slice(8)+'-'+vFF(v).slice(5,7):''}`).trim().slice(0,28)));
+  const fs=VT.map(vFF).filter(Boolean).sort();saveWb(wb,`FACT_IN_VENTAS_${fs.length?dmy(fs[0]).replace(/\//g,'-')+'_al_'+dmy(fs[fs.length-1]).replace(/\//g,'-'):''}.xlsx`)};
+$('#v-add').onclick=()=>{VT.push({...newV(''),srcs:[],ff:today(),gr:'TRIGO'});vSave();vRender();$$('#v-out .nc').pop()?.scrollIntoView({block:'start'})};
+$('#v-files').addEventListener('click',e=>{const b=e.target.closest('[data-vrm]');if(!b)return;const v=VT.splice(+b.dataset.vrm,1)[0];vSave();vRender();toast('Quitada: '+(v.src||'venta'))});
+$('#v-clear').onclick=()=>{if(!VT.length)return;VT=[];vSave();vRender()};
+$('#v-tipo').addEventListener('change',vRender);
+firmasRender();
+vRender();
+
+/* =========================================================
+   TARIFARIO + ALMACENAJE
+   ========================================================= */
+function tRender(){
+  const fl=LS.get('t_filt','all');const ix=TAR.map((t,i)=>i).filter(i=>fl=='all'||TAR[i].exp==fl);
+  $('#t-filt').innerHTML=[['all','Todos'],...Object.keys(EXP).map(k=>[k,k=='UAA'?'Unión Agrícola':k[0]+k.slice(1).toLowerCase().replace('Adm','ADM').replace('Ldc','LDC')])].map(([k,l])=>`<button data-f="${k}" class="${k==fl?'on':''}">${l.replace(/^Adm$/,'ADM').replace(/^Ldc$/,'LDC')}</button>`).join('');
+  $('#t-tab').innerHTML=`<thead><tr><th></th>${ix.map(i=>TAR[i]).map(t=>`<th>${esc(t.exp=='UAA'?'UNIÓN AGRÍCOLA':t.exp)}<small>${esc(t.prod)}</small>${t.vd?`<small>${dmy(t.vd)} – ${dmy(t.vh)}</small>`:''}</th>`).join('')}</tr></thead>
+  <tbody>${CONC.map(([k,l])=>`<tr class="${k=='inCam'||k=='dl'?'hl':''}"><th scope="row">${l}</th>${ix.map(i=>[TAR[i],i]).map(([t,i])=>`<td><input data-i="${i}" data-k="${k}" value="${t[k]??''}" inputmode="decimal" aria-label="${esc(l)} ${esc(t.exp)} ${esc(t.prod)}"></td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('#a-tab').innerHTML=TAR.map(t=>`<tr><td>${esc(EXP[t.exp].full)}</td><td>${esc(t.prod)}</td><td class="num">${t.dl??'no aplica'}</td><td class="num">${t.alm??'—'}</td><td class="num">${t.esp?fN(t.esp):'—'}</td></tr>`).join('');
+}
+$('#t-filt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;LS.set('t_filt',b.dataset.f);tRender()};
+$('#t-tab').addEventListener('change',e=>{const i=e.target.dataset.i;if(i==null)return;TAR[i][e.target.dataset.k]=parseNum(e.target.value);LS.set('tar_v1',TAR);tRender();dTar();vRender()});
+$('#t-reset').onclick=()=>{TAR=JSON.parse(JSON.stringify(TAR_DEF));LS.set('tar_v1',null);try{localStorage.removeItem('fspsa_tar_v1')}catch(e){}tRender();dTar();toast('Tarifario original restaurado')};
+$('#t-xls').onclick=()=>{const aoa=[['Concepto',...TAR.map(t=>EXP[t.exp].full+' · '+t.prod)],['Código',...TAR.map(t=>t.cod)],['Vigencia',...TAR.map(t=>t.vd?dmy(t.vd)+' al '+dmy(t.vh):'')],...CONC.map(([k,l])=>[l,...TAR.map(t=>t[k]??'NO APLICA')])];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'TARIFAS');saveWb(wb,'TARIFARIO_SPSA_ROSARIO_2026.xlsx')};
+tRender();
+
+/* =========================================================
+   PDF (jsPDF) · diseño con marca SP
+   ========================================================= */
+let PV=null;
+async function previewPdf(doc,name,extra=[]){
+  const buf=doc.output('arraybuffer');const m=$('#pv');m.classList.remove('hide');document.body.style.overflow='hidden';
+  $('#pv-t').textContent=name;$('#pv-pages').innerHTML='<div class="empty"><b>Armando la vista previa…</b></div>';
+  $('#pv-extra').innerHTML=extra.map((x,i)=>`<button data-x="${i}">${esc(x.label)}</button>`).join('');
+  PV={buf,name,extra,back:document.activeElement};$('#pv-dl').focus();
+  try{if(!window.pdfjsLib)throw 0;pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf=await pdfjsLib.getDocument({verbosity:0,data:new Uint8Array(buf.slice(0))}).promise;$('#pv-pages').innerHTML='';$('#pv-n').textContent=pdf.numPages==1?'1 página':pdf.numPages+' páginas';
+    const W=Math.min($('#pv-pages').clientWidth-24,900);
+    for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const vp0=pg.getViewport({scale:1});const sc=W/vp0.width*(window.devicePixelRatio||1);const vp=pg.getViewport({scale:sc});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=W+'px';c.setAttribute('aria-label','Página '+i);$('#pv-pages').appendChild(c);
+      await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
+  }catch(e){console.error(e);$('#pv-pages').innerHTML='<div class="empty"><b>No pude mostrar la vista previa</b><span>Igual podés descargarlo.</span></div>'}
+}
+function pvClose(){$('#pv').classList.add('hide');document.body.style.overflow='';$('#pv-pages').innerHTML='';PV?.back?.focus?.();PV=null}
+$('#pv-x').onclick=pvClose;$('#pv-c').onclick=pvClose;
+$('#pv').addEventListener('click',e=>{if(e.target.id=='pv')pvClose()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&PV)pvClose()});
+$('#pv-dl').onclick=()=>{if(PV)saveBlob(new Blob([PV.buf],{type:'application/pdf'}),PV.name)};
+$('#pv-extra').onclick=e=>{const b=e.target.closest('[data-x]');if(b&&PV)PV.extra[b.dataset.x].fn()};
+async function saveBlob(blob,name){
+  try{const dl=window.claude?.use?await Promise.race([window.claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),1500))]):null;
+    if(dl){await dl.save({filename:name,data:blob});toast('Guardado: '+name);return}}catch(e){if(e&&/declin|cancel|abort/i.test(e.message||e.code||''))return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Descargado: '+name);
+}
+const pdfOk=()=>{if(!window.jspdf?.jsPDF){toast('No cargó la librería de PDF. Revisá la conexión.');return false}return true};
+const pdfNew=()=>new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+const PL=18,PR=192,BR=[8,109,181],BRD=[6,74,128],BRL=[232,242,251],SOFT=[246,249,253],LN=[221,229,239],INK=[19,35,58],MU=[100,116,139];
+const fill=(d,c)=>d.setFillColor(...c),ink=(d,c)=>d.setTextColor(...c),font=(d,w,sz)=>{d.setFont('helvetica',w);if(sz)d.setFontSize(sz)};
+function pdfFrame(doc,tipo,sub,fecha){
+  fill(doc,BR);doc.rect(0,0,210,5,'F');fill(doc,[255,200,61]);doc.rect(150,0,60,5,'F');
+  doc.addImage(SP_LOGO,'JPEG',PL,13,50,14.9);
+  ink(doc,BR);font(doc,'bold',21);doc.text(tipo,PR,21,{align:'right'});
+  ink(doc,MU);font(doc,'normal',9.5);doc.text(sub,PR,27,{align:'right'});
+  fill(doc,BRL);doc.roundedRect(PR-52,31.5,52,9,2.2,2.2,'F');ink(doc,MU);font(doc,'normal',8.5);doc.text('FECHA',PR-48,37.4);ink(doc,INK);font(doc,'bold',10);doc.text(fecha||'',PR-4,37.4,{align:'right'});
+  doc.setDrawColor(...LN);doc.setLineWidth(.3);doc.line(PL,46,PR,46);
+  return 52;
+}
+function pdfCard(doc,x,y,w,h,title,rows){
+  fill(doc,SOFT);doc.setDrawColor(...LN);doc.setLineWidth(.3);doc.roundedRect(x,y,w,h,3,3,'FD');
+  fill(doc,BR);doc.roundedRect(x,y+5,1.6,8,.8,.8,'F');
+  ink(doc,BR);font(doc,'bold',7.8);doc.text(title.toUpperCase(),x+6,y+10.4);
+  let yy=y+18;rows.forEach(([l,v,big])=>{if(big){ink(doc,INK);let sz=11.5;font(doc,'bold',sz);const t=String(v||'—');while(sz>8&&doc.getTextWidth(t)>w-12){sz-=.5;doc.setFontSize(sz)}doc.text(doc.splitTextToSize(t,w-12)[0],x+6,yy);yy+=7;return}
+    ink(doc,MU);font(doc,'normal',8.5);doc.text(l,x+6,yy);ink(doc,INK);font(doc,'bold',9);doc.text(String(v||'—'),x+w-6,yy,{align:'right'});yy+=5.6});
+}
+const TB2={theme:'plain',margin:{left:PL,right:210-PR},styles:{font:'helvetica',fontSize:9.5,textColor:INK,cellPadding:{top:3,bottom:3,left:3,right:3},valign:'middle'},
+  headStyles:{fillColor:BR,textColor:255,fontStyle:'bold',fontSize:8.8},alternateRowStyles:{fillColor:SOFT},
+  didParseCell:h=>{if(h.column.index>0&&h.section!='body'&&h.table.settings.rightFrom!=null&&h.column.index>=h.table.settings.rightFrom)h.cell.styles.halign='right'}};
+const rightFrom=(n,extra={})=>({...TB2,...extra,didParseCell:h=>{if(h.column.index>=n)h.cell.styles.halign='right';extra.didParseCell?.(h)}});
+function pdfTot(doc,y,mon,sub,dec,ivaPct=.21){
+  const x=PR-82,w=82;const iva=sub*ivaPct;
+  [['Subtotal',sub],['I.V.A. Insc. 21%',iva]].forEach(([l,v])=>{ink(doc,MU);font(doc,'normal',9.5);doc.text(l,x+4,y+5);ink(doc,INK);font(doc,'bold',10);doc.text(mon+fN(v,dec),PR-4,y+5,{align:'right'});
+    doc.setDrawColor(...LN);doc.line(x,y+8.5,PR,y+8.5);y+=9.5});
+  y+=2;fill(doc,BR);doc.roundedRect(x,y,w,13,2.5,2.5,'F');ink(doc,[255,255,255]);font(doc,'bold',10);doc.text('TOTAL FACTURA',x+4,y+8.4);font(doc,'bold',13.5);doc.text(mon+fN(sub+iva,dec),PR-4,y+8.8,{align:'right'});
+  return y+13;
+}
+function pdfSign(doc,firma,rol){
+  if(!firma)return;const y=258;doc.setDrawColor(...INK);doc.setLineWidth(.3);doc.line(PL,y,PL+62,y);
+  ink(doc,INK);font(doc,'bold',10);doc.text(firma.toUpperCase(),PL,y+5.5);ink(doc,MU);font(doc,'normal',8.5);doc.text(rol||'Administración',PL,y+10);
+}
+function pdfFooter(doc){const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setDrawColor(...LN);doc.setLineWidth(.3);doc.line(PL,282,PR,282);
+  ink(doc,MU);font(doc,'normal',8);doc.text('Servicios Portuarios S.A. - Rosario',PL,287);doc.text(`Página ${i} de ${n}`,PR,287,{align:'right'})}}
+/* descarga */
+function pdfDescarga(){
+  if(!pdfOk())return;if(!D.rows.length)return toast('Primero cargá el listado');if(!$('#d-exp').value)return toast('Elegí el exportador');const c=dCalc();if(!c.dias.length)return toast('No hay kilos para ese producto y período');
+  const doc=pdfNew();const f=dmy(today());let y=pdfFrame(doc,'FACTURA PRO-FORMA','Servicio de descarga',f);
+  pdfCard(doc,PL,y,85,38,'Cliente',[['',$('#d-cli').value,1],['C.U.I.T.',$('#d-cuit').value],['I.V.A.','Responsable Inscripto']]);
+  pdfCard(doc,PL+89,y,85,38,'Período',[['',periodoTxt(c.a,c.b),1],['Producto',c.g],['Régimen',$('#d-reg').value],['Ingreso por',$('#d-tipo').value=='inVag'?'Vagones':'Camiones']]);
+  doc.autoTable({...rightFrom(1),startY:y+46,head:[['Concepto','Kilos','Tarifa US$/t','Importe']],
+    body:[[`${descTxt(c.a,c.b).replace(/\s+/g,' ')}\nProducto ${c.g} · Régimen: ${$('#d-reg').value}`,fN(c.kg)+' kg','US$ '+fN(c.tar,3),'US$ '+fN(c.imp,2)]],columnStyles:{0:{cellWidth:80}}});
+  pdfTot(doc,doc.lastAutoTable.finalY+8,'US$ ',c.imp,2);pdfSign(doc,LS.get('v_firma',''));
+  doc.addPage();y=pdfFrame(doc,'SOPORTE','Kilos descargados por día',f);
+  pdfCard(doc,PL,y,85,30,'Cliente',[['',$('#d-cli').value,1],['Producto',c.g]]);
+  pdfCard(doc,PL+89,y,85,30,'Período',[['',periodoTxt(c.a,c.b),1],['Días con descarga',String(c.dias.length)]]);
+  doc.autoTable({...rightFrom(2),startY:y+38,head:[['Fecha','Producto','Kilos']],body:c.dias.map(d=>[dmy(d[0]),c.g[0]+c.g.slice(1).toLowerCase(),fN(d[1])]),
+    foot:[['','TOTAL',fN(c.kg)+' kg']],footStyles:{fillColor:BRL,textColor:INK,fontStyle:'bold',fontSize:10.5}});
+  pdfFooter(doc);previewPdf(doc,`FACT_DESCARGA_${c.g}_${fname($('#d-cli').value)}_${c.a.slice(8)}-${c.b.slice(8)}_${c.b.slice(5,7)}_${c.b.slice(0,4)}.pdf`);
+}
+/* FS */
+function pdfFS(){
+  if(!pdfOk())return;if(!FS.length)return toast('No hay renglones');const pr=parseNum($('#f-precio').value)||0;
+  const doc=pdfNew();const s=FS.reduce((t,r)=>t+imp(r),0),kg=FS.reduce((t,r)=>t+(r.kg||0),0);const a=$('#f-desde').value,b=$('#f-hasta').value;
+  let y=pdfFrame(doc,'FACTURA PRO-FORMA','Fuera de estándar · monto en pesos',dmy(today()));
+  pdfCard(doc,PL,y,85,38,'Cliente',[['',$('#f-cli').value,1],['C.U.I.T.',$('#f-cuit').value],['I.V.A.','Responsable Inscripto']]);
+  pdfCard(doc,PL+89,y,85,38,'Período',[['',a&&b?dmy(a)+' al '+dmy(b):$('#f-per').value,1],['Producto',$('#f-prod').value],['Régimen',$('#f-reg').value],['Precio por tonelada','$ '+fN(pr,2)]]);
+  doc.autoTable({...rightFrom(1),startY:y+46,head:[['Concepto','Kilos','Importe']],body:[[`Facturación Fuera de Estándar\nPeríodo ${a&&b?dmy(a)+' al '+dmy(b):$('#f-per').value} · Producto ${$('#f-prod').value} · Régimen ${$('#f-reg').value}`,fN(kg)+' kg','$ '+fN(s,2)]],columnStyles:{0:{cellWidth:100}}});
+  let py=pdfTot(doc,doc.lastAutoTable.finalY+8,'$ ',s,2);ink(doc,MU);font(doc,'bold',9);doc.text('Monto expresado en PESOS',PR,py+7,{align:'right'});pdfSign(doc,LS.get('v_firma',''));
+  doc.addPage();y=pdfFrame(doc,'SOPORTE','Fuera de estándar · detalle por carta de porte',dmy(today()));
+  pdfCard(doc,PL,y,85,32,'Cliente',[['',$('#f-cli').value,1],['Producto',$('#f-prod').value]]);
+  pdfCard(doc,PL+89,y,85,32,'Período',[['',$('#f-per').value,1],['Precio por tonelada','$ '+fN(pr,2)]]);
+  doc.autoTable({...rightFrom(4),startY:y+40,styles:{...TB2.styles,fontSize:8.4,cellPadding:{top:2.4,bottom:2.4,left:2,right:2}},head:[['Carta de porte','Cert. Cámara','Fecha','Rubro','% rubro','Rebaja','Kilos','Importe']],
+    body:FS.map(r=>[r.cpe,r.cert||'',r.f?dmy(r.f):'',rubN(r.rub),r.pct==null?'':fN(r.pct,1),r.reb==null?'':fN(r.reb,1),fN(r.kg),'$ '+fN(imp(r),2)]),
+    foot:[['','','','TOTAL '+FS.length+' renglones','','',fN(kg),'$ '+fN(s,2)]],footStyles:{fillColor:BRL,textColor:INK,fontStyle:'bold'}});
+  let ty=doc.lastAutoTable.finalY+8;
+  pdfFooter(doc);
+  previewPdf(doc,`FACT_FS_${fname($('#f-prod').value)||'PROD'}_${fname($('#f-cli').value)}_${fname($('#f-per').value)||'PERIODO'}.pdf`);
+}
+/* NC proforma IN por ventas */
+function pdfNC(doc,v){
+  const kg=vKg(v),tar=vTar(v),im=kg/1000*tar;const y=pdfFrame(doc,'FACTURA PRO-FORMA','IN por venta de mercadería',dmy(vFF(v)));
+  pdfCard(doc,PL,y,85,38,'Cliente',[['',vCli(v),1],['C.U.I.T.',vCuit(v)],['I.V.A.','Responsable Inscripto']]);
+  pdfCard(doc,PL+89,y,85,38,'Operación',[['Contrato',v.cto],['Cereal',v.gr],...(v.nota?[['Kilos netos',v.net!=null?fN(v.net)+' kg':'—'],['Kilos brutos',v.bru!=null?fN(v.bru)+' kg':'—']]:[['Toneladas',v.tn!=null?fN(v.tn)+' t':'—'],['Contrato comprador',v.ctoC||'—']])]);
+  doc.autoTable({...rightFrom(1),startY:y+46,head:[['Concepto','Kilos','Tarifa US$/t','Importe']],
+    body:[[`IN X VENTA DE MERCADERIA\nCereal ${v.gr} · Contrato ${v.cto||'—'}\nFecha ${dmy(vOp(v))||'—'}`,fN(kg)+' kg','U$ '+fN(tar,3),'U$ '+fN(im,3)]],columnStyles:{0:{cellWidth:84}}});
+  pdfTot(doc,doc.lastAutoTable.finalY+8,'U$ ',im,3);pdfSign(doc,$('#v-firma').value);
+}
+function pdfNota(doc,v){const n=notaData(v);
+  doc.addImage(SP_LOGO,'JPEG',PL+4,14,62,18.4);ink(doc,[17,17,17]);font(doc,'normal',11.5);
+  let y=52;doc.text(n.fecha,PR,y,{align:'right'});y+=16;
+  ['Señores.',n.nm,'C.c:','Servicios Portuarios S.A.'].forEach(t=>{doc.text(t,PL+4,y);y+=6});y+=8;
+  font(doc,'bold',11.5);const rw=doc.getTextWidth(n.ref);doc.text(n.ref,PR,y,{align:'right'});doc.setLineWidth(.3);doc.setDrawColor(17,17,17);doc.line(PR-rw,y+1,PR,y+1);y+=14;
+  font(doc,'normal',11.5);doc.text('De nuestra consideración:',PL+4,y);y+=18;
+  const W=PR-PL-4,ind=26;const words=n.body.split(' ');let line='',first=true;const lines=[];
+  for(const w of words){const t=line?line+' '+w:w;if(doc.getTextWidth(t)>(first?W-ind:W)){lines.push([line,first]);line=w;first=false}else line=t}lines.push([line,first]);
+  lines.forEach(([t,f],i)=>{const x=PL+4+(f?ind:0);const last=i==lines.length-1;
+    if(!last){const ws=t.split(' ');const gap=((f?W-ind:W)-doc.getTextWidth(ws.join('')))/(ws.length-1||1);let xx=x;ws.forEach(w=>{doc.text(w,xx,y);xx+=doc.getTextWidth(w)+gap})}else doc.text(t,x,y);y+=6.2});
+  doc.text(n.fp,PL+4,y);y+=6.2;doc.text('Sin otro particular, saludamos a Uds. atentamente.',PL+4+ind,y);
+  const fi=vFirma(v);if(fi){const w=52,h=Math.min(30,w*(fi.h||1)/(fi.w||2));doc.addImage(fi.img,'PNG',PR-w-2,y+14,w,h)}else{y+=40;font(doc,'bold',8);ink(doc,[40,50,70]);n.sello.forEach(t=>{doc.text(t,PR-22,y,{align:'center'});y+=4})}
+}
+function pdfNotas(list,name){if(!pdfOk())return;if(!list.length)return toast('No hay ventas cargadas');const doc=pdfNew();list.forEach((v,i)=>{if(i)doc.addPage();pdfNota(doc,v)});
+  previewPdf(doc,name,list.length==1?[{label:'Descargar Word',fn:()=>docxNota(list[0]).then(b=>saveBlob(b,name.replace(/\.pdf$/,'.docx')))}]:[])}
+async function docxNota(v){
+  if(!window.JSZip)throw new Error('JSZip');const n=notaData(v);const x=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const run=(t,o={})=>`<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>${o.b?'<w:b/>':''}${o.u?'<w:u w:val="single"/>':''}<w:sz w:val="${o.sz||23}"/></w:rPr><w:t xml:space="preserve">${x(t)}</w:t></w:r>`;
+  const P=(t,o={})=>`<w:p><w:pPr><w:spacing w:after="${o.after??0}" w:line="276" w:lineRule="auto"/>${o.jc?`<w:jc w:val="${o.jc}"/>`:''}${o.ind?`<w:ind w:firstLine="${o.ind}"/>`:''}</w:pPr>${t===''?'':run(t,o)}</w:p>`;
+  const cx=2286000,cy=Math.round(cx*80/269);const fi=vFirma(v);const fcx=1872000,fcy=fi?Math.round(fcx*(fi.h||1)/(fi.w||2)):0;
+  const fimg=fi?`<w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${fcx}" cy="${fcy}"/><wp:docPr id="2" name="Firma"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="firma.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdFirma"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${fcx}" cy="${fcy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`:'';
+  const logo=`<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="Logo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="logo.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdLogo"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+  const body=[logo,P(''),P(''),P(n.fecha,{jc:'right',after:360}),P('Señores.'),P(n.nm),P('C.c:'),P('Servicios Portuarios S.A.',{after:280}),P(n.ref,{jc:'right',b:1,u:1,after:280}),
+    P('De nuestra consideración:',{after:480}),P(n.body,{jc:'both',ind:2268}),P(n.fp),P('Sin otro particular, saludamos a Uds. atentamente.',{ind:2268,after:fi?360:960}),...(fi?[fimg]:n.sello.map(t=>P(t,{jc:'right',b:1,sz:15})))].join('');
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const z=new JSZip();
+  z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/_rels/document.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.jpeg"/>${fi?'<Relationship Id="rIdFirma" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/firma.png"/>':''}</Relationships>`);
+  z.file('word/document.xml',doc);z.file('word/media/logo.jpeg',SP_LOGO.split(',')[1],{base64:true});if(fi)z.file('word/media/firma.png',fi.img.split(',')[1],{base64:true});
+  return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+function pdfVentas(list,name){if(!pdfOk())return;if(!list.length)return toast('No hay ventas cargadas');const doc=pdfNew();list.forEach((v,i)=>{if(i)doc.addPage();pdfNC(doc,v)});pdfFooter(doc);previewPdf(doc,name)}
+$('#d-pdf').onclick=pdfDescarga;
+$('#v-notall').onclick=()=>{const fs=VT.map(vOp).filter(Boolean).sort();pdfNotas(VT,`NOTAS_TRANSF_VTA_${fs.length?dmy(fs[0]).replace(/\//g,'-')+'_al_'+dmy(fs[fs.length-1]).replace(/\//g,'-'):''}.pdf`)};$('#f-pdf').onclick=pdfFS;
+$('#v-pdfall').onclick=()=>{const fs=VT.map(vFF).filter(Boolean).sort();pdfVentas(VT,`FACT_IN_VENTAS_${fs.length?dmy(fs[0]).replace(/\//g,'-')+'_al_'+dmy(fs[fs.length-1]).replace(/\//g,'-'):''}.pdf`)};
+/* ---------- pestañas ---------- */
+const TABS=['descarga','fs','ventas','almacenaje','tarifas'];
+function route(){const h=location.hash.slice(1);const t=TABS.includes(h)?h:LS.get('tab','descarga');TABS.forEach(x=>$('#v-'+x).classList.toggle('hide',x!=t));
+  $$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')=='#'+t));LS.set('tab',t)}
+addEventListener('hashchange',route);route();
+dExp(false);
+if(!window.XLSX)toast('No cargó la librería de Excel. Revisá la conexión.');
+}
+</script>
+</body>
+</html>
