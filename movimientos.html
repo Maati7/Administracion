@@ -234,7 +234,6 @@ function importarRespaldo(js,nom){
   const cfg=js.config||js, movs=js.movimientos||js.movs||[];
   if(!cfg.saldoInicial)return [`${nom}: no es un respaldo de la app Existencias.`];
   const cierres=(cfg.cierres||[]).map(c=>c.fecha).sort();let hasta=cierres[cierres.length-1]||movs.map(m=>m.fecha).sort().pop();
-  if(DIA&&!DIA.cerrado&&DIA.fecha<=hasta)hasta=addDay(DIA.fecha,-1);
   const s={};for(const c in cfg.saldoInicial)for(const p in cfg.saldoInicial[c]){(s[c]=s[c]||{})[p]=cfg.saldoInicial[c][p]}
   movs.filter(m=>!m.anulado&&m.fecha<=hasta).forEach(m=>efectos(m).forEach(([c,p,k])=>{if(!c||!p)return;(s[c]=s[c]||{})[p]=((s[c]||{})[p]||0)+k}));
   const cierre=(cfg.cierres||[]).find(c=>c.fecha===hasta), tot=sum(s);
@@ -244,7 +243,7 @@ function importarRespaldo(js,nom){
 const sum=s=>{let t=0;for(const c in s)for(const p in s[c])t+=s[c][p];return t};
 
 /* ---------- cálculo del día ---------- */
-function calcular(){
+function calcular(){sinDiaViejo();
   const d=DIA||vacioDia(''), S={};const base=(BASE&&(!DIA||DIA.fecha>BASE.fecha||DIA.cerrado))?(DIA&&DIA.cerrado&&DIA.baseAnt?DIA.baseAnt.saldo:BASE.saldo):{};
   for(const c in base)for(const p in base[c])(S[c]=S[c]||{})[p]=base[c][p];
   const add=(c,p,k)=>{(S[c]=S[c]||{})[p]=((S[c]||{})[p]||0)+k};
@@ -259,7 +258,9 @@ function calcular(){
   return r}
 
 /* ---------- pantalla ---------- */
-function render(){
+/* Un día que ya quedó dentro del saldo (por ejemplo, después de soltar un respaldo más nuevo de Existencias) no se muestra más */
+function sinDiaViejo(){if(DIA&&BASE&&(DIA.fecha<BASE.fecha||(!DIA.cerrado&&DIA.fecha<=BASE.fecha)))DIA=null}
+function render(){sinDiaViejo();
   const r=calcular(), d=DIA;
   $('titulo').innerHTML=d?`Informe del ${esc(fCorta(addDay(d.fecha,1)))} <span class="pill ${d.cerrado?'ce':'ab'}">${d.cerrado?'Cerrado':'Abierto'}</span>`:'Movimientos del día';
   $('sub').textContent=d?`Operaciones del ${fLarga(d.fecha).toLowerCase()}`:'Terminal de graneles · Unidades VI-VII';
