@@ -29,6 +29,22 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 button{font:inherit;color:inherit}
 a{color:inherit}
 
+
+/* ---------- Stock en planta ---------- */
+.stock .tot{display:flex;justify-content:space-between;align-items:baseline;padding:0 16px 8px}
+.stock .tot b{font:700 1.9rem/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
+.stock .tot small{color:var(--muted);font-size:.78rem}
+.st-l{display:flex;flex-direction:column;gap:7px;padding:0 16px 10px}
+.st-r{display:grid;grid-template-columns:104px minmax(0,1fr) 74px;gap:8px;align-items:center;font-size:.85rem}
+.st-r span:first-child{color:var(--muted)}
+.st-r i{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;display:block}
+.st-r i b{display:block;height:100%;border-radius:4px}
+.st-r .k{text-align:right;font-variant-numeric:tabular-nums}
+.st-drop{margin:0 16px 14px;border:1px dashed var(--line2);border-radius:10px;padding:8px 10px;font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:8px;cursor:pointer;transition:border-color .15s,background .15s}
+.st-drop svg{width:16px;height:16px}
+.st-drop:hover,.st-drop.sobre{border-color:var(--signal);color:var(--ink);background:color-mix(in srgb,var(--signal) 8%,transparent)}
+.st-drop.err{border-color:var(--err);color:var(--err)}
+
 /* ---------- Estructura ---------- */
 .shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
 .side{position:sticky;top:0;height:100vh;background:linear-gradient(180deg,var(--bg2),var(--bg));border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 14px;overflow:hidden}
@@ -369,6 +385,12 @@ a{color:inherit}
           <div class="av-lista" id="avLista"><div class="av-vacio">Cargando…</div></div>
           <button class="ver-mas" id="avMas" type="button" hidden>Ver todos los avisos →</button>
         </aside>
+        <section class="box stock" id="stock" aria-label="Stock en planta">
+          <div class="panel-h"><svg class="i" viewBox="0 0 24 24"><path d="M4 21V9l4-4 4 4v12M12 21V7l4-4 4 4v14M2 21h20"/></svg><h2>Stock en planta</h2></div>
+          <div class="tot"><b id="stTot">–</b><small id="stFecha"></small></div>
+          <div class="st-l" id="stLista"></div>
+          <label class="st-drop" id="stDrop"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg><span id="stMsg">Soltá acá el respaldo de Existencias</span><input type="file" id="stFile" accept=".json,application/json" hidden></label>
+        </section>
         <aside class="box act" aria-label="Actividad reciente">
           <div class="panel-h"><svg class="i" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><h2>Actividad reciente</h2></div>
           <ul class="tl" id="act"><li><small>Cargando…</small></li></ul>
@@ -698,10 +720,62 @@ function escucharMovimientos(){
  },()=>{});
 }
 
+
+/* Stock en planta: se actualiza soltando el respaldo de la app Existencias */
+const ST_DOC=db.collection('movimientos_estado').doc('stock_panel');
+const ST_SEED={fecha:'2026-12-18',kg:{SORGO:8728478,MAIZ:19121654,TRIGO:137843957,CEBADA_F:465235,SOJA:5155262},archivo:'Cierre de Existencias',usuario:'',ts:0};
+const ST_N={TRIGO:['Trigo','#4C93FF'],MAIZ:['Maíz','#F2B705'],SORGO:['Sorgo','#AE7BFF'],SOJA:['Soja','#38C77E'],CEBADA_F:['Cebada','#8FA6BD'],CEBADA_C:['Cebada cerv.','#F59A2E'],GIRASOL:['Girasol','#FF7B6B']};
+let STOCK=null;
+function pintarStock(){
+ const d=STOCK||ST_SEED,kg=d.kg||{};
+ const ks=Object.keys(kg).filter(k=>kg[k]>=500).sort((a,b)=>kg[b]-kg[a]),mx=Math.max(1,...ks.map(k=>kg[k]));
+ const t=n=>Math.round(n/1000).toLocaleString('es-AR')+' t',tot=ks.reduce((a,k)=>a+kg[k],0);
+ $('stTot').textContent=t(tot);
+ const f=(d.fecha||'').split('-');$('stFecha').textContent=f.length===3?'Cierre del '+f[2]+'/'+f[1]:'';
+ $('stLista').innerHTML=ks.map(k=>{const n=ST_N[k]||[k,'var(--muted)'];return `<div class="st-r"><span>${esc(n[0])}</span><i><b style="width:${Math.max(1,kg[k]/mx*100).toFixed(1)}%;background:${n[1]}"></b></i><span class="k">${t(kg[k])}</span></div>`}).join('');
+}
+function stockDeRespaldo(js){
+ const cfg=js.config||js,movs=js.movimientos||js.movs||[];
+ if(!cfg||!cfg.saldoInicial)return null;
+ const cs=(cfg.cierres||[]).map(c=>c.fecha).sort(),hasta=cs[cs.length-1]||movs.map(m=>m.fecha).sort().pop();
+ const kg={},sg={descarga:1,merma:1,embarque:-1,recarga:-1};
+ for(const c in cfg.saldoInicial)for(const p in cfg.saldoInicial[c])kg[p]=(kg[p]||0)+cfg.saldoInicial[c][p];
+ movs.forEach(m=>{if(m.anulado||m.borrado||!m.producto||m.fecha>hasta||m.tipo==='pd')return;const f=m.signo||sg[m.tipo];if(f)kg[m.producto]=(kg[m.producto]||0)+f*m.kg});
+ const cierre=(cfg.cierres||[]).find(c=>c.fecha===hasta);
+ return {fecha:hasta,kg,cierre:cierre?cierre.saldo:null};
+}
+function stMsg(t,err){$('stMsg').textContent=t;$('stDrop').classList.toggle('err',!!err)}
+function leerRespaldo(file){
+ if(!file)return;const fr=new FileReader();
+ fr.onload=()=>{
+  let r=null;try{r=stockDeRespaldo(JSON.parse(fr.result))}catch(e){}
+  if(!r){stMsg(file.name+' no es un respaldo de Existencias',true);return}
+  const d={fecha:r.fecha,kg:r.kg,archivo:file.name,usuario:yo||'',ts:Date.now()};
+  STOCK=d;pintarStock();
+  const tot=Object.values(r.kg).reduce((a,b)=>a+b,0),ok=r.cierre==null||Math.abs(r.cierre-tot)<=1;
+  stMsg(ok?'Actualizado con '+file.name:'Actualizado, pero no coincide con el cierre de Existencias',!ok);
+  try{localStorage.setItem('panel_stock',JSON.stringify(d))}catch(e){}
+  ST_DOC.set(d).catch(()=>stMsg('Actualizado solo en esta PC (falta permiso en Firebase)',true));
+ };
+ fr.readAsText(file);
+}
+(()=>{const z=$('stDrop');
+ z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('sobre')});
+ z.addEventListener('dragleave',()=>z.classList.remove('sobre'));
+ z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('sobre');leerRespaldo(e.dataTransfer.files[0])});
+ $('stFile').addEventListener('change',e=>{leerRespaldo(e.target.files[0]);e.target.value=''});
+ try{const l=JSON.parse(localStorage.getItem('panel_stock')||'null');if(l&&l.fecha>=ST_SEED.fecha)STOCK=l}catch(e){}
+ pintarStock();
+})();
+function escucharStock(){
+ ST_DOC.onSnapshot(s=>{if(s.exists){const d=s.data();if(!STOCK||d.fecha>=STOCK.fecha){STOCK=d;pintarStock()}
+  if(d.ts)actividad('stock',[{t:d.ts,c:'var(--c-ter)',x:'Stock en planta actualizado al '+d.fecha.split('-').reverse().slice(0,2).join('/'),q:d.usuario||''}])}},()=>{});
+}
+
 auth.onAuthStateChanged(u=>{
  const L=$('login');
  if(u){L.classList.add('oculto');yo=toUser(u.email);$('quien').textContent=yo;saludo();
-  if(!dentro){dentro=true;escucharAvisos();escucharBuques();escucharTareas();escucharMovimientos()}}
+  if(!dentro){dentro=true;escucharAvisos();escucharBuques();escucharTareas();escucharMovimientos();escucharStock()}}
  else{if(dentro){location.reload();return}
   $('espera').style.display='none';$('loginForm').style.display='';L.classList.remove('oculto');setTimeout(()=>$('lu').focus(),50)}
 });
